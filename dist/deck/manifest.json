@@ -1,0 +1,13 @@
+{
+  "generatedAt": "2026-04-19T01:14:40.373Z",
+  "slideCount": 13,
+  "pdf": "/Users/bentaylor/Code/SignalHouse/dist/deck/signal-house-community-deck.pdf",
+  "screens": [
+    "/Users/bentaylor/Code/SignalHouse/dist/screens/commons-home.png",
+    "/Users/bentaylor/Code/SignalHouse/dist/screens/lift-flow.png",
+    "/Users/bentaylor/Code/SignalHouse/dist/screens/canon-page.png",
+    "/Users/bentaylor/Code/SignalHouse/dist/screens/pulse-war-room.png",
+    "/Users/bentaylor/Code/SignalHouse/dist/screens/trust-center.png",
+    "/Users/bentaylor/Code/SignalHouse/dist/screens/ecosystem-view.png"
+  ]
+}

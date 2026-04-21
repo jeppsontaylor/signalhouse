@@ -1,0 +1,8 @@
+node_modules/
+target/
+.env
+*.log
+test-results/
+playwright-report/
+frontend/dist/
+backend/target/

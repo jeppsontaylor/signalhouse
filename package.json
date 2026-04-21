@@ -1,0 +1,11 @@
+{
+  "name": "signal-house-deck",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "render": "node scripts/render.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.54.0"
+  }
+}

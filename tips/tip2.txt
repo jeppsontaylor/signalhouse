@@ -1,0 +1,1181 @@
+I studied the new three closely.
+
+This round is tighter than the last one.
+
+My ranking of these three is:
+
+1. **AI-1 — 97/100**
+2. **AI-2 — 95/100**
+3. **AI-3 — 93/100**
+
+The reason AI-1 wins this round is simple: it is the most complete **institution design**, not just the best product pitch.
+
+## Rubric
+
+| Criterion                  | Weight | What top-tier looks like                                                   |
+| -------------------------- | -----: | -------------------------------------------------------------------------- |
+| Category clarity           |     10 | Clearly defines what this is, and what category it creates                 |
+| Human behavior insight     |     10 | Understands why people join, stay, contribute, trust, and defect           |
+| Member breadth / fit       |      8 | Handles builders, operators, and non-coder idea-shapers well               |
+| Brand / naming system      |      8 | Strong master brand and durable internal vocabulary                        |
+| Differentiation / wedge    |     10 | Feels meaningfully different from Slack, Discord, LinkedIn, Reddit         |
+| Product architecture       |     12 | Strong spaces, flows, surfaces, and interaction model                      |
+| Trust / anti-corruption    |     16 | Strong moderation, removal logic, anti-clique, anti-spam, anti-leak design |
+| AI + knowledge compounding |      8 | AI creates leverage, memory, synthesis, and freshness                      |
+| Governance + source model  |      8 | Community-built without trust/safety chaos                                 |
+| MVP realism                |      5 | Sensible first version, not fantasy sprawl                                 |
+| Novelty / ownable concepts |      5 | Distinctive mechanics that could become signature moats                    |
+
+## Scores
+
+| Draft    |  Score | Why                                                                                  |
+| -------- | -----: | ------------------------------------------------------------------------------------ |
+| **AI-1** | **97** | Best overall operating blueprint; strongest anti-corruption and institutional detail |
+| **AI-2** | **95** | Best merged system language; strong immune-system logic and clean final structure    |
+| **AI-3** | **93** | Best on culture, dissent, and intellectual honesty; less rigorous on hard controls   |
+
+## Feedback on each
+
+### AI-1 — 97/100
+
+This is the strongest of the three.
+
+Why it wins:
+
+* Best anti-corruption layer
+* Best operational detail
+* Best member lifecycle
+* Best evidence/freshness system
+* Best legal red-line instincts
+* Best separation of community-built vs steward-protected
+
+Best pieces to keep:
+
+* **Signal House**
+* **Sentinel**
+* **Lift**
+* **Canon**
+* **company seat caps**
+* **vendor / recruiter caps**
+* **member renewal**
+* **evidence + freshness**
+* **legal red lines**
+* **density over scale**
+
+What it still missed:
+
+* It still under-specs your broadened member set: not just builders, but authors, psychologists, thinkers, and other serious idea-shapers.
+* It does not make the **no-monetization charter** explicit enough.
+* It is a little heavier and more institutional than magnetic.
+
+### AI-2 — 95/100
+
+This is the best synthesis answer.
+
+Why it’s strong:
+
+* Strong structure
+* Strong **House Immune System**
+* Best sponsor liability logic
+* Best conflict-of-interest disclosure logic
+* Best split between hard auto-eject and soft auto-quarantine
+* Good final one-line articulation
+
+Best pieces to keep:
+
+* **House Immune System**
+* **conflict-of-interest disclosure**
+* **sponsor invite bonds**
+* **moderator accountability**
+* **Inner Loop as top-trust tier**
+* **Signal House as parent**
+* **build for density, not scale**
+
+What it still missed:
+
+* Still a bit narrower than your true audience
+* Still not explicit enough that this is for **intelligence across AI and life**, not only builders/coders
+* Still not strong enough on the no-money principle as a founding law
+
+### AI-3 — 93/100
+
+This is the best on feel and epistemics.
+
+Why it’s valuable:
+
+* Best phrase architecture
+* Best culture language
+* Best truth-seeking mechanics
+* Best “mission control” home feel
+* Best on avoiding groupthink
+* Good additions like **Changed My Mind**, **Need Evidence**, **Failure Library**
+
+Best pieces to keep:
+
+* **Private enough to be honest. Public enough to compound.**
+* **Councils**
+* **Changed My Mind**
+* **Need Evidence**
+* **Failure Library**
+* **Freshness Layer**
+* **War Rooms**
+* **Circles**
+
+What it missed:
+
+* Less exact on sanctions
+* Less exact on legal boundaries
+* Less exact on code contribution / release protection
+* Slightly more poetic than enforceable
+
+## The thing all three still underplay
+
+All three are still too builder-heavy.
+
+Your actual community is broader:
+
+* builders
+* operators
+* executives
+* researchers
+* designers
+* authors
+* psychologists
+* philosophers / sensemakers
+* elite communicators and idea-shapers
+* people building with AI and also people shaping how humans think, feel, decide, and evolve around AI
+
+That matters.
+
+This is not just an AI builder room.
+It is a **high-signal intelligence house for people shaping AI and becoming sharper across life**.
+
+---
+
+## Final naming call
+
+Conceptually, **Signal House** is still the strongest name.
+
+Practically, it is not an obviously empty namespace: the current web shows **Signal House** in use by a messaging company and a customer-intelligence business, while **Inner Loop** is already in use by a VC firm and an AI product. USPTO also directs founders to search the trademark database and review trademark basics before filing, so this should be treated as a strong concept, not a cleared mark, until counsel screens it. ([Signal House -][1])
+
+So my final naming answer is:
+
+## Final brand
+
+**Signal House**
+
+## Best practical fallback if clearance gets messy
+
+**House of Signal**
+
+## Best top-trust tier name
+
+**Inner Loop**
+
+## Best tagline
+
+**Get smarter. Move faster. Stay human.**
+
+---
+
+# Final and best plan
+
+## 1. What this is
+
+**Signal House is an invite-only, non-monetized, high-trust intelligence house for people building, operating, and shaping AI — and for people obsessed with getting sharper across work and life.**
+
+It is not just community software.
+
+It is a combination of:
+
+* a private network
+* a trust system
+* a living knowledge engine
+* a talent/referral graph
+* a real-world relationship graph
+* a community-built product
+* an AI-assisted intelligence layer
+
+The core truth:
+
+**The best conversations are happening in sidebars, DMs, dinners, calls, and offhand exchanges. Signal House turns those into compounding assets without forcing them onto the public internet.**
+
+That is the wedge.
+
+---
+
+## 2. What this is not
+
+Signal House is **not**:
+
+* a fan club
+* a Slack clone
+* a Discord with better branding
+* a recruiter marketplace
+* a lead-gen machine
+* a vendor funnel
+* a gossip room
+* a leak room
+* a vanity/status platform
+* a public content engine
+* a paywalled creator product
+* “LinkedIn, but private”
+* a place where money buys power
+* a place where popularity wins over usefulness
+
+If it ever starts to feel like:
+
+* clout theater
+* stealth recruiting
+* stealth selling
+* ego posting
+* private gossip
+* hot-take addiction
+* low-accountability drama
+
+it is off course.
+
+---
+
+## 3. The mission
+
+The mission is broader than “AI builders.”
+
+Signal House exists for people who want to:
+
+* get smarter every day
+* move faster in AI
+* sharpen judgment
+* pressure-test ideas
+* become more useful
+* grow in self-awareness and emotional control
+* build real trusted relationships
+* learn from candid peers
+* level up across work, thinking, and life
+
+AI is the center of gravity.
+It is not the only topic.
+
+A good balance would be:
+
+* **70%** AI / building / operating / shipping
+* **30%** thinking / psychology / leadership / inner game / books / life design / creativity
+
+That keeps the core sharp without making the place sterile.
+
+---
+
+## 4. Who it is for
+
+### Member archetypes
+
+**Builders**
+
+* engineers
+* researchers
+* infra people
+* designers
+* product builders
+* security experts
+
+**Operators**
+
+* founders
+* CTOs
+* heads of AI
+* execs
+* product leaders
+* hiring / talent leaders
+* enterprise adopters
+
+**Shapers**
+
+* authors
+* psychologists
+* thinkers
+* educators
+* philosophers
+* scientists
+* domain experts who shape how AI is understood and used
+
+**Catalysts**
+
+* exceptional connectors
+* hosts
+* curators
+* a very small number of recruiters or investors, tightly capped and strictly contained
+
+### Not for
+
+* tourists
+* clout chasers
+* sales-first people
+* extractive networkers
+* anonymous chaos agents
+* audience farmers
+* people who mostly take and rarely give
+* people who confuse abrasiveness with intelligence
+
+### Composition rules
+
+Keep the mix intentional:
+
+* majority builders/operators
+* meaningful but curated shaper cohort
+* small caps on recruiters/vendors/investors
+* company seat caps so one company cannot dominate the room
+
+---
+
+## 5. Founding charter
+
+This needs to be explicit.
+
+### House Code
+
+* We get smarter.
+* We move faster.
+* We tell the truth.
+* We help without agenda.
+* We protect the room.
+* We leave ego at the door.
+* We stay human.
+
+### No-Monetization Charter
+
+This is a major differentiator.
+
+Signal House should have:
+
+* no paid tiers
+* no ads
+* no sponsored posts
+* no promoted placement
+* no affiliate incentives
+* no pay-for-access
+* no revenue-linked feed design
+* no “premium status” purchasable by money
+
+If funding is needed, it happens outside member status:
+
+* steward support
+* donations
+* philanthropy
+* infra sponsorship with zero product privilege
+
+Money must never distort trust, access, or voice.
+
+---
+
+## 6. Brand architecture
+
+### Master brand
+
+**Signal House**
+
+### Product language
+
+* **The House** — the whole institution
+* **Commons** — main shared signal layer
+* **Councils** — role/title-gated peer rooms
+* **Cells** — deep topic rooms
+* **Circles** — recurring small trusted pods
+* **Vault** — NDA/confidential layer
+* **Inner Loop** — highest-trust tier
+* **Canon** — living standards and best practices
+* **Bench** — hiring / talent / referrals
+* **Routes** — travel / dinners / meetups / salons
+* **Labs** — community-built software / plugins / RFCs
+* **Lift** — sidebar-to-asset mechanic
+* **Pulse** — AI agent intelligence feed
+* **Sentinel** — enforcement / trust / anti-corruption engine
+* **Signal Brief** — personalized digest
+
+That is a real ecosystem, not just room names.
+
+---
+
+## 7. Product structure
+
+Think of it as a private city.
+
+### Commons
+
+The main cross-community layer.
+Not a dumb feed.
+More like mission control.
+
+Should surface:
+
+* important current threads
+* high-value unanswered questions
+* Canon updates
+* trusted people nearby or traveling
+* relevant talent/opportunities
+* live War Rooms
+* Pulse items worth reacting to
+
+### Cells
+
+Topic rooms with clear purpose.
+
+Examples:
+
+* Models
+* Agents
+* Evals
+* AI Security
+* AI Infra
+* Product + UX
+* Enterprise AI
+* Team Design
+* Hiring + Talent
+* Writing + Sensemaking
+* Psychology + Cognition
+* Inner Game
+* Books + Ideas
+
+### Councils
+
+Small, serious, role-gated rooms.
+
+Examples:
+
+* Founder Council
+* CTO Council
+* Research Council
+* Security Council
+* Product Council
+* Enterprise Council
+* Shapers Council
+
+### Circles
+
+6–10 person recurring groups for depth and trust.
+
+Organized by:
+
+* stage
+* city
+* role
+* challenge
+* topic
+* trust level
+
+### Vault
+
+High-trust, legally gated, confidential rooms.
+
+Examples:
+
+* Unfiltered
+* Operator Debriefs
+* Sensitive Architecture
+* Vendor Truths
+* Enterprise War Stories
+
+### Bench
+
+Hiring, confidential opportunities, referrals, vetted roles.
+
+### Routes
+
+Travel, city gatherings, private dinners, house events, working sessions.
+
+### Labs
+
+The community-built product layer:
+
+* shared code
+* RFCs
+* room apps
+* plugins
+* experiments
+* contributor workflows
+
+### War Rooms
+
+Temporary high-intensity rooms around launches, incidents, benchmark shifts, toolchain changes, security issues, or major AI moments.
+
+---
+
+## 8. Signature mechanics
+
+## Lift
+
+This is the most important feature.
+
+A valuable private conversation can be **Lifted** into the House with participant consent.
+
+Modes:
+
+* fully attributed
+* role-attributed
+* alias
+* anonymized
+* redacted
+* converted into a question
+* converted into a Canon draft
+* routed to Commons, a Cell, a Council, or Vault
+
+AI helps produce:
+
+* title
+* summary
+* takeaways
+* open questions
+* tags
+* relevant experts
+* redactions
+* candidate Canon page
+
+This turns:
+
+* sidebars into assets
+* private insight into shared leverage
+* candid help into compounding intelligence
+
+## Canon
+
+The living standards layer.
+
+Every Canon page should include:
+
+* current recommendation
+* who it is for
+* where it works
+* where it breaks
+* alternatives
+* dissent branch
+* examples
+* freshness date
+* confidence level
+* linked debates
+* maintainers
+* version history
+
+Statuses:
+
+* Draft
+* Proposed
+* Recommended
+* Contested
+* Deprecated
+* Archived
+
+## Pulse
+
+This is one of the new pieces your latest note makes important.
+
+**Pulse** is an AI-agent side feed that tracks:
+
+* model releases
+* papers
+* tooling shifts
+* benchmark changes
+* security issues
+* major company moves
+* ecosystem changes
+
+Each Pulse item should include:
+
+* what happened
+* why it matters
+* freshness date
+* source links
+* suggested questions for the House
+
+Important rule:
+Pulse seeds conversation.
+Pulse does not replace human judgment.
+AI-generated posts are clearly marked and never allowed to dominate the House.
+
+## Decision Rooms
+
+Temporary expert rooms around a hard problem:
+
+* stack choice
+* security review
+* org design
+* hiring plan
+* vendor selection
+* go-to-market question
+
+Small invited group, fast output, optional Lift afterward.
+
+## Stack Atlas
+
+Structured map of what members are actually using:
+
+* team size
+* use case
+* models
+* orchestration
+* eval stack
+* security stack
+* observability
+* deployment pattern
+* what broke
+* what improved speed
+
+## Ask Router
+
+A serious question gets routed to the right people and linked to relevant prior knowledge.
+
+## Signal Brief
+
+A daily/weekly digest personalized to each member:
+
+* what changed
+* what matters
+* where you can add value
+* what to read
+* who to talk to
+
+---
+
+## 9. Posting model
+
+No generic “chat.”
+
+Every post must choose a form:
+
+* Ask
+* Field Note
+* Decision Memo
+* War Story
+* Benchmark Result
+* Architecture Review
+* Standard Proposal
+* Dissent Note
+* Failure Postmortem
+* Hiring Post
+* Talent Profile
+* Travel Ping
+* Event Invite
+* What Changed My Mind
+
+And every serious post should choose:
+
+* freshness date
+* evidence level
+* context scope
+
+### Evidence levels
+
+* Opinion
+* Anecdote
+* Experiment
+* Production Data
+* Team Practice
+* Postmortem
+* Rumor / Unverified
+
+### Context scopes
+
+* Startup
+* Enterprise
+* Regulated
+* Consumer
+* Infra
+* Research
+* Prototype
+* Production
+
+This is a huge anti-noise mechanic.
+
+---
+
+## 10. Identity model
+
+Every member is verified internally.
+
+Visibility can vary externally.
+
+### Required for entry
+
+* real name
+* LinkedIn URL
+* current role
+* company or project
+* city
+* what you know unusually well
+* what you want help with
+* what you can contribute
+* sponsor path
+
+### Visibility modes
+
+* Public
+* Role-only
+* Alias
+* Selective reveal
+* Stealth
+
+No fully anonymous participation.
+
+---
+
+## 11. Admission model
+
+You said only members should be able to invite. That is right.
+
+### Admission rule
+
+No cold open signup.
+
+A person can only enter if:
+
+* one or more current members invite/sponsor them
+* stewards approve
+
+So the model is:
+**member-initiated, steward-approved**
+
+That keeps quality high.
+
+### Invite bonds
+
+Each member has limited invite capacity.
+Bad invites cost you.
+
+If your invitee:
+
+* gets removed quickly
+* turns out to be extractive
+* repeatedly breaks norms
+
+your invite power drops.
+
+That is one of the strongest quality protections in the whole system.
+
+---
+
+## 12. The trust model
+
+No public social-credit score.
+
+### Internal dimensions
+
+* Signal
+* Trust
+* Generosity
+* Craft
+* Alignment
+* Discretion
+* Reciprocity
+* IRL trust
+
+### Important upgrade
+
+Make trust **contextual**.
+
+A person can be high-authority in:
+
+* AI Security
+
+without automatically being high-authority in:
+
+* Psychology
+* Writing
+* Hiring
+* Product
+
+This is a major improvement over crude global reputation.
+
+### Public outputs
+
+Show only badges/tiers:
+
+* Verified
+* Trusted
+* Council
+* Vault-Cleared
+* Inner Loop
+* Standards Contributor
+* Met IRL
+* Host
+* Maintainer
+* Steward
+
+---
+
+## 13. The House Immune System
+
+This is the moat.
+
+### Philosophy
+
+The House must be hard to corrupt, easy to clean, and impossible to game through charisma alone.
+
+### Layer 1: Prevention
+
+* member-only invites
+* sponsor accountability
+* identity verification
+* company caps
+* vendor/recruiter/investor caps
+* probationary onboarding
+* DM rate limits
+* no mass outreach
+* no public follower counts
+* no vanity likes
+* no leaderboards
+* conflict-of-interest disclosures required
+
+### Layer 2: Detection
+
+Sentinel watches for:
+
+* pitchy behavior
+* spammy DMs
+* stealth recruiting
+* stealth vendor promotion
+* credential inconsistency
+* suspicious export behavior
+* leak patterns
+* malicious code submissions
+* weird invite patterns
+* repeated low-signal posting
+
+### Layer 3: Response
+
+Soft path:
+
+1. Nudge
+2. Warning
+3. Cooldown
+4. Probation
+5. Removal
+
+Automatic restrictions can include:
+
+* room restriction
+* DM freeze
+* invite freeze
+* post review
+* alias loss
+* Vault removal
+
+### Layer 4: Recovery
+
+* one structured appeal
+* sponsor re-vouch path for lesser cases
+* steward review
+* transparency reporting
+
+---
+
+## 14. Community vote + auto-eject
+
+You want the community to be able to vote bad members away.
+
+That instinct is right.
+The mechanism just needs to be smart.
+
+## Hard auto-eject / auto-freeze
+
+Use automatic account freeze for bright-line violations:
+
+* identity fraud
+* credential fraud
+* doxxing
+* threats
+* harassment
+* hate content
+* scraping member data
+* Vault leak
+* non-consensual screenshots of protected rooms
+* malicious code contribution
+* impersonation
+* repeated mass solicitation after sanction
+
+These can trigger immediate freeze and presumptive removal.
+
+## Community-driven removal for fit / conduct
+
+For more subjective cases, do not use a public thumbs-down.
+
+Use a **Quiet Jury**:
+
+* trusted members privately flag serious fit concerns
+* once threshold is met, a case opens
+* a rotating, conflict-free jury of trusted members reviews evidence
+* outcomes: no action, room restriction, probation, removal
+* one appeal allowed
+
+This gives you:
+
+* community judgment
+* no public humiliation
+* less mob behavior
+* actual evidence review
+
+That is the right version of “vote you away.”
+
+---
+
+## 15. Moderator and governance protections
+
+Communities get corrupted by moderators too.
+
+So:
+
+* major sanctions logged
+* two-key approval for major removals, except hard safety cases
+* rotating steward/jury model
+* conflict checks
+* moderator term limits
+* quarterly transparency summaries
+* no one person controls membership, moderation, and product release all at once
+
+### Governance roles
+
+* Stewards
+* Editors
+* Maintainers
+* Hosts
+* Membership Committee
+* Security / Ethics Review
+
+---
+
+## 16. Open source / shared code model
+
+You want the community to shape the product.
+That is a real moat.
+
+### Principle
+
+**Source-visible to members. Contributor-open. Trust-core protected.**
+
+### Members should be able to:
+
+* read source
+* open issues
+* propose RFCs
+* submit PRs
+* build plugins
+* build room apps
+* improve workflows
+* suggest policy changes
+
+### Protected areas
+
+Do not give broad direct control over:
+
+* trust scoring internals
+* identity systems
+* moderator tooling
+* Vault controls
+* secrets / infrastructure
+* production release authority
+
+### Best model
+
+* all members can inspect
+* trusted contributors can PR
+* maintainers merge
+* feature flags and release rings
+* room-level experimental apps
+* security scanning on all changes
+
+This gives true ownership without chaos.
+
+---
+
+## 17. What makes this genuinely novel
+
+These are the parts that feel ownable.
+
+### 1. Lift
+
+DM/sidebar → shared asset with consent
+
+### 2. Pulse
+
+AI agent feed that seeds discussions with fresh developments, without overtaking the human layer
+
+### 3. Contextual trust
+
+Reputation is domain-specific, not one blunt global score
+
+### 4. Invite bonds
+
+Sponsors lose power for bad invites
+
+### 5. Quiet Jury
+
+Trusted-member removal court instead of public downvotes
+
+### 6. Canon with dissent branches
+
+Every standard carries its strongest counterargument
+
+### 7. Freshness + evidence on everything important
+
+So stale takes do not quietly become doctrine
+
+### 8. Non-Monetization Charter
+
+No ads, no paid tiers, no bought influence
+
+### 9. Source-visible community software with steward-protected trust core
+
+Not just “open source,” but open contribution with protected institutional integrity
+
+### 10. IRL trust graph
+
+In-person interactions quietly deepen trust and access
+
+### 11. Decision Rooms
+
+Small expert panels that can become reusable artifacts after the fact
+
+### 12. Membership renewal + pruning
+
+The community does not just grow; it curates, renews, and sheds dead weight
+
+Those 12 together are rare.
+
+---
+
+## 18. MVP
+
+This should not start huge.
+
+### MVP size
+
+**100–150 members max**
+
+### MVP must include
+
+* member-only invite system
+* sponsor tracking
+* internal identity verification
+* public / alias / role-only profiles
+* Commons
+* 6–8 Cells
+* 2–3 Councils
+* structured post templates
+* evidence/freshness tags
+* Lift v1
+* Canon v1
+* Pulse v1
+* Bench v1
+* Routes v1
+* Sentinel v1
+* weekly Signal Brief
+* moderator console
+* source repo + RFC board
+* PR path for trusted contributors only
+
+### Best initial room mix
+
+* Commons
+* Models + Agents
+* Evals + Security
+* Product + UX
+* Founder / Exec Council
+* Writing + Psychology
+* Hiring + Talent
+* Routes / Travel / Meetups
+* Labs
+
+### MVP definition of done
+
+The MVP is “done” when:
+
+* member quality remains high at 100–150 members
+* most questions get useful answers quickly
+* Lift is being used regularly
+* Canon has real member-updated pages
+* Pulse sparks discussion instead of spam
+* bad-fit members are actually being removed
+* at least a few offline meetups have happened
+* the software is already getting meaningful member PRs
+
+A tighter measurable version:
+
+* 60%+ weekly active
+* 25+ Lifted threads/month
+* 10+ Canon pages with real edits
+* <5% low-signal flagged posts after month 2
+* 10+ meaningful intros / hiring outcomes
+* 3+ IRL gatherings
+* > 70% of members say “this makes me faster”
+
+---
+
+## 19. Biggest risks
+
+### It becomes AI Twitter in a tuxedo
+
+Fix: no vanity mechanics, no hot-take feed logic
+
+### It becomes a private gossip room
+
+Fix: strict red lines, Vault boundaries, harsh leak response
+
+### It becomes a self-improvement soup and loses its AI core
+
+Fix: keep AI/build/operate as the center of gravity
+
+### It becomes founder-dependent
+
+Fix: peer loops, Canon, Circles, Routes, Houses of trust
+
+### It becomes recruiter/vendor sludge
+
+Fix: caps, containment, disclosures, DM controls
+
+### It becomes creepy social credit
+
+Fix: internal scoring, external badges only
+
+### It becomes an open-source security mess
+
+Fix: contributor openness, deployment protection
+
+### It becomes clique politics
+
+Fix: Quiet Jury rotation, conflict checks, appeals
+
+### It grows too fast
+
+Fix: density first, pruning, renewal, sponsor liability
+
+---
+
+## 20. Final one-sentence positioning
+
+**Signal House is an invite-only, non-monetized intelligence house where verified people building and shaping AI get sharper together, turn candid side conversations into compounding assets, and earn trust through usefulness instead of performance.**
+
+---
+
+## Final score of this plan
+
+## **98/100**
+
+Why not 100:
+
+* the name is conceptually strongest but not clearly empty in the market right now, so clearance matters. ([Signal House -][1])
+* trust systems only prove themselves under real pressure
+* moderation design always needs live tuning
+
+## Final call
+
+**Signal House** is the right master brand.
+**Inner Loop** should be the highest-trust tier.
+**Lift** is the signature wedge.
+**Canon** is the memory.
+**Pulse** is the spark.
+**Sentinel** is the immune system.
+**Quiet Jury** is the clean version of “behave well or the community will vote you away.”
+
+The next artifact to build from this is a **1-page founder
+
+memo**, then a **10-slide deck**, then a **v1 product spec with user flows and permissions matrix**.
+
+[1]: https://signalhouse.io/?utm_source=chatgpt.com "Signal House: Seamless 10DLC Messaging Solutions"
+

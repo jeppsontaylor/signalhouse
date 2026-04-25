@@ -8,23 +8,31 @@ product feedback, DMs, and steward-led moderation.
 > Treat this repo as a **reference implementation** intended for review,
 > forking, and prototyping. The domain model, handlers, contract surface,
 > ratelimiter, NDA flow, MCP server, and frontend are wired end-to-end and
-> exercised by ~250 tests. Auth has been hardened beyond the original mock
-> (username + argon2id password, invite-required signup, account lockout,
-> per-IP rate limits on unauth endpoints, prod-time `FRONTEND_ORIGIN` and
-> `SEED_ENABLED` panic guards), but the following hard blockers from
-> [`LAUNCH_CHECKLIST.md`](LAUNCH_CHECKLIST.md) are still open before any
-> user-facing deployment:
+> exercised by ~250 tests.
 >
-> - **No email verification or self-serve password reset** (no email column on
->   users; password reset goes through the Steward console). Add an email
->   provider + verification flow before onboarding.
-> - **No HSTS header** — `COOKIE_SECURE=1` is honored, but first-time visitors
->   landing on `http://` aren't upgraded.
-> - **No avatar URL allowlist, no privacy policy, no GDPR export/erasure
->   endpoints.** See LAUNCH_CHECKLIST sections 7, 12, 13.
+> What's already production-grade:
 >
-> The full audit history lives in [`AUDIT_REPORT.md`](AUDIT_REPORT.md);
-> security posture and disclosure process in [`SECURITY.md`](SECURITY.md).
+> - Real auth (username + argon2id password, invite-required signup, account
+>   lockout) and per-IP rate limits on `/auth/login`, `/auth/signup`, and
+>   `/invites/:code`.
+> - HTTPS posture: HSTS (`max-age=63072000; includeSubDomains; preload`),
+>   X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy,
+>   CSP, and COOKIE_SECURE-gated session cookies.
+> - GDPR endpoints: `GET /api/users/me/export` and `DELETE /api/users/me`.
+> - `SEED_ENABLED` and `FRONTEND_ORIGIN` panic guards in release builds.
+> - `robots.txt` blocks all crawlers (invite-only).
+>
+> What's still open before any user-facing deployment (see
+> [`LAUNCH_CHECKLIST.md`](LAUNCH_CHECKLIST.md) for the full list):
+>
+> - **No email verification or self-serve password reset** — no email column
+>   on `users`; password reset goes through the Steward console. Add an
+>   email provider + verification flow before onboarding strangers.
+> - **Privacy policy / Terms of Service** — neither exists; required by most
+>   jurisdictions, strictly required for EU users.
+>
+> Security posture and disclosure process: [`SECURITY.md`](SECURITY.md).
+> Audit history: [`AUDIT_REPORT.md`](AUDIT_REPORT.md).
 
 ## Stack
 

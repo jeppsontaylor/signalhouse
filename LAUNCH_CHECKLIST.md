@@ -1,126 +1,135 @@
 # Signal House — Launch Readiness Checklist
 
-**As of 2026-04-23.** Generated after the round-5 coverage pass. Items are grouped by how much they block a safe public launch.
+**Originally generated 2026-04-23 after the round-5 coverage pass.
+Reconciled 2026-04-25 against the current `codex/production-hardening`
+branch — items already shipped are marked ✅; items still open keep their
+original blocker emoji.** Items are grouped by how much they block a safe
+public launch.
 
-Legend: 🛑 blocker · ⚠️ high risk · 🔧 medium · ✨ nice-to-have
+Legend: ✅ shipped · 🛑 blocker · ⚠️ high risk · 🔧 medium · ✨ nice-to-have
 
 ---
 
 ## 🛑 Absolute blockers — don't onboard real users until these are fixed
 
-### 1. **Authentication is a mock**
+### 1. ✅ **Authentication is a mock** — RESOLVED (partially)
 
-`POST /api/auth/login` accepts a bare `linkedin_id` string and returns a 30-day JWT. **Anyone can sign in as anyone by typing that user's LinkedIn handle into the sign-in modal.** There is no password, no OAuth, no email verification, no magic link, no ownership proof of any kind.
+The original mock (bare-handle login → JWT) is gone. Current state:
 
-This is *the* blocker. Even one malicious user who knows `jepson001` takes over the Steward account.
+- Username + argon2id password (`backend/src/handlers/auth.rs`).
+- Invite-required signup with row-locked invitation claim.
+- Account lockout after 5 failed attempts in 15 min.
+- Per-IP rate limit on `/auth/login`, `/auth/signup`, `/invites/:code`.
+- Constant-time-ish dummy-verify on missing username (raises username-enum bar).
 
-**Options (pick one, then I can implement):**
+**Still open** before strangers can sign up:
 
-- **Sign in with LinkedIn (OAuth 2.0)** — most on-brand. Requires a LinkedIn app in the LinkedIn Developer portal + OAuth redirect handling. ~300 LoC backend + new signup flow.
-- **Email magic link** — skip LinkedIn entirely, require working email. Needs SMTP provider (Resend/Postmark/SES). ~200 LoC + email template.
-- **Passwordless WebAuthn / passkeys** — future-proof, no passwords, no emails. Harder to set up (~400 LoC + browser prompts).
-- **Password + email verification** — old-school but well-understood. ~250 LoC + argon2 + SMTP.
+- No email column on `users` → no proof the signer owns the email/handle they
+  claim. A user can sign up as "Elon Musk" with a real LinkedIn URL.
+- No self-serve password reset; recovery requires Steward action.
+- No OAuth / passkey / magic-link.
 
-All four require an email column on `users` (currently missing). All four require an email-verification flow.
+Pick one of these auth providers when you're ready to ship to strangers
+(LinkedIn OAuth, magic link, WebAuthn, password+email verify) — all four
+require adding an email column and a verification flow first.
 
-### 2. **Seed creates 1050 fake users + a hardcoded Jepson Taylor steward on every fresh DB**
+### 2. ✅ **Seed creates fake users + hardcoded steward** — RESOLVED
 
-`backend/src/seed.rs` inserts `jepson001` as `role='steward'` and 1050 ghost users on boot. In production that means your real user directory has 1050 fake "Ghost_N" members alongside real ones, and the steward account is pre-provisioned with no auth.
+- `SEED_ENABLED=1` env gate (default off); release builds **panic** if it's set.
+- Synthetic users are now flagged with mandatory `FAKE` badges in the UI.
+- First steward claims the first invite via the real auth flow.
 
-**Fix:**
+### 3. **No email verification, no password reset** — STILL OPEN
 
-- Gate seeding behind `SEED_ENABLED=1` env var (default off).
-- Move synthetic data to `backend/migrations/seed/dev_fixtures.sql` applied only in dev.
-- Create the first steward through the *real* auth flow (the person who sets up the first invite code claims it → steward role).
+The signup form still collects `linkedin_url` + `full_name` with no
+ownership proof; a user can sign up as "Elon Musk". Rolls into #1 —
+whichever auth method you pick must include ownership proof.
 
-### 3. **No email verification, no password reset**
+### 4. ✅ **No production deployment artefacts** — RESOLVED
 
-Because there's no real auth. The signup form collects `linkedin_url` + `full_name` and you're in — no proof that you own either. Someone can sign up as "Elon Musk" pasting the real Elon LinkedIn URL.
+- `backend/Dockerfile` (multi-stage, non-root uid 10001, healthcheck) +
+  `frontend/Dockerfile` (multi-stage → nginx with `nginx.conf` proxying
+  `/api/*`).
+- `docker-compose.prod.yml` orchestrates db + backend + frontend on a
+  shared network.
+- `.github/workflows/ci.yml` (4 jobs: backend, frontend, security,
+  structural-audits) and `release.yml` (public-api diff + CycloneDX SBOM
+  + draft Release).
+- `.env.example` documents all required + optional env vars (66 lines).
 
-Rolls into #1 — whichever auth method you pick must include ownership proof.
+### 5. ✅ **No HTTPS enforcement at the app layer** — RESOLVED
 
-### 4. **No production deployment artefacts**
+`backend/src/main.rs` now sets every response:
 
-- No `Dockerfile` for the backend (you have 2 `[[bin]]` targets; each should produce an image or both in one).
-- No `Dockerfile` for the frontend (or a nginx/caddy config that serves the SPA and proxies `/api/*` to the backend).
-- `docker-compose.yml` only runs Postgres. No `backend`, no `frontend` service, no network between them.
-- No CI config (`.github/workflows/*.yml` missing).
-- No `.env.example` listing the ~12 env vars the code now reads.
+- `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- A baseline `Content-Security-Policy`.
 
-You can't `docker compose up -d` this into any cloud today.
+`COOKIE_SECURE=1` is still required in prod (and documented in
+`.env.example`). `FRONTEND_ORIGIN` panics at startup in release builds
+if unset.
 
-### 5. **No HTTPS enforcement at the app layer**
+### 6. ✅ **No rate limit on unauthenticated endpoints** — RESOLVED
 
-Cookies are set with `Secure` only when `COOKIE_SECURE=1`. If you forget to set that env var in production, the session cookie ships over HTTP. There's no HSTS header (`Strict-Transport-Security`) so first-time visitors can land on http:// and stay there.
-
-**Fix:** always set `COOKIE_SECURE=1` in prod and add HSTS header with `max-age=63072000; includeSubDomains; preload`.
-
-### 6. **No rate limit on unauthenticated endpoints**
-
-`ratelimit.rs` is wired into `AuthUser::from_request_parts` — which means `POST /api/auth/login`, `POST /api/auth/signup`, and `GET /api/invites/:code` have **zero** rate limiting. An attacker can enumerate LinkedIn handles at 10k req/sec.
-
-**Fix:** IP-based bucket on the login/signup/validate-invite paths. Straightforward addition to the existing limiter.
+`backend/src/auth.rs::enforce_unauth_ip_limit` is invoked from
+`/auth/login`, `/auth/signup`, and the invite-validation paths. Per-IP
+bucket with XFF parsing gated by `TRUST_FORWARDED_FOR` so spoofed
+headers from non-trusted networks can't cycle the limit.
 
 ---
 
 ## ⚠️ High — you'll regret shipping without these
 
-### 7. **Avatar URLs are unrestricted**
+### 7. ✅ **Avatar URLs are unrestricted** — RESOLVED
 
-Any member can set `avatar_url = "https://attacker.example.com/pixel.gif"`. Every viewer loads it. That's:
+`backend/src/handlers/users.rs::validate_avatar_url` enforces:
 
-- A tracking pixel (privacy violation for members).
-- A potential CSRF reconnaissance channel (login cookies are HttpOnly + SameSite=Strict, so actual CSRF is blocked, but the request pattern is still leaked).
-- A potential resource-exhaustion vector (serve a 500MB image).
+- `https://` only (no `http://`).
+- Host on a small allowlist (linkedin.com, media.licdn.com,
+  static.licdn.com, gravatar.com, secure.gravatar.com,
+  avatars.githubusercontent.com, github.com) plus any optional CDN
+  declared via `AVATAR_CDN_HOST` (comma-separated).
+- Subdomains of the allowlist match (e.g. `cdn.media.licdn.com`).
+- Max 2048 chars.
 
-**Fix options:** allowlist of domains (LinkedIn, Gravatar, your own avatar service), proxy images through a CDN, or host your own avatar upload with file-size limits.
+Validation is unit-tested. Set `AVATAR_CDN_HOST` if you operate your
+own avatar service.
 
-### 8. **CORS origins default to localhost**
+### 8. ✅ **CORS origins default to localhost** — RESOLVED
 
-`FRONTEND_ORIGIN` env var defaults to `http://localhost:5173,http://127.0.0.1:5173`. If unset in prod, your production frontend can't reach the API.
+Release builds **panic** at startup if `FRONTEND_ORIGIN` is unset
+(see `backend/src/main.rs`). Dev still falls back to localhost.
 
-**Fix:** document in deployment README; panic at startup if `FRONTEND_ORIGIN` is unset in release builds (similar to `JWT_SECRET` enforcement).
+### 9. ✅ **Health check doesn't check the DB** — RESOLVED
 
-### 9. **Health check doesn't check the DB**
+`/api/health/db` runs a real query and returns pool saturation
+(`active`, `idle`, `max`). 503 on failure. `/metrics` exposes the
+same numbers in Prometheus text format.
 
-```rust
-.route("/api/health", get(|| async { "SignalHouse API running" }))
-```
+### 10. ✅ **No graceful shutdown** — RESOLVED
 
-Returns OK even if Postgres is down. Load balancers will keep routing traffic to a broken pod.
+`backend/src/main.rs` calls `.with_graceful_shutdown(shutdown_signal())`
+so SIGTERM gives in-flight requests time to drain.
 
-**Fix:** simple `SELECT 1` against the pool, return 503 if it fails.
+### 11. **No observability** — PARTIALLY RESOLVED
 
-### 10. **No graceful shutdown**
+- ✅ Structured JSON logs via `LOG_FORMAT=json` (default text in dev,
+  JSON in prod).
+- ✅ `x-trace-id` middleware threads a trace ID into every log span.
+- ✅ `/metrics` endpoint (Prometheus text format).
+- ⚠️ **Still open:** no error-aggregator wiring (Sentry or similar) on
+  either backend or frontend.
 
-`axum::serve(listener, app).await.unwrap()` — on SIGTERM the process dies and kills every in-flight request. A user mid-POST loses their data.
+### 12. ✅ **GDPR: no data export, no data deletion** — RESOLVED
 
-**Fix:** wire `axum_server::Handle` or a tokio signal listener, give in-flight requests ~30s to drain.
-
-### 11. **No observability**
-
-- Logs go to stderr as unstructured text via `tracing_subscriber::fmt::init()`. No JSON for log aggregators.
-- No metrics (Prometheus `/metrics` endpoint, no counters/histograms).
-- No error reporting (Sentry or similar).
-
-You'll be debugging production issues from journald.
-
-**Fix:**
-- Swap in `tracing_subscriber::fmt().json()` for prod formatter.
-- Add `tracing_opentelemetry` + a `/metrics` endpoint with `tower-http::metrics`.
-- Wire `@sentry/browser` on the frontend and `sentry` crate on the backend.
-
-### 12. **GDPR: no data export, no data deletion**
-
-Suspend/restore isn't the same as deletion. Under GDPR, a EU user can request:
-- **Right to access** — machine-readable dump of all their data.
-- **Right to erasure** — permanent deletion.
-
-We have neither. The suspended user's posts, DMs, flags, and tokens all stay.
-
-**Fix:** two new endpoints:
-- `GET /api/users/me/export` — returns a JSON bundle of everything.
-- `DELETE /api/users/me` — cascades through the schema (the `ON DELETE CASCADE` from migration 0005 already sets this up; just need the handler).
+- `GET /api/users/me/export` returns a structured JSON bundle of every
+  table that holds the requesting user's data
+  (`backend/src/handlers/users.rs::export_my_data`).
+- `DELETE /api/users/me` cascades through the schema via the
+  `ON DELETE CASCADE` set up in migration `0005_schema_integrity.sql`
+  (`backend/src/handlers/users.rs::delete_my_account`).
 
 ### 13. **No privacy policy, no terms of service**
 
@@ -128,15 +137,17 @@ LandingPage has no footer links to either. Required by most jurisdictions; stric
 
 **Fix:** two markdown files served at `/privacy` and `/terms`. Your lawyer writes the text.
 
-### 14. **No account lockout / brute-force defence**
+### 14. ✅ **No account lockout / brute-force defence** — RESOLVED
 
-Even with real auth added, no limit on failed login attempts per account. Credential stuffing will work.
+`users.failed_login_count` + `users.locked_until` columns; lockout
+fires after 5 failures, lasts 15 min, and clears on the first
+successful login (`backend/src/handlers/auth.rs::login`).
 
-**Fix:** track `failed_login_count` + `locked_until` on the user row; lock the account for 15 min after 5 failures.
+### 15. ✅ **Cookie `Secure` defaults off** — RESOLVED (operationally)
 
-### 15. **Cookie `Secure` defaults off**
-
-Set `COOKIE_SECURE=1` in all prod env blocks. Document this.
+Behavior unchanged on purpose (so dev `http://localhost` cookies still
+work), but `.env.example` documents `COOKIE_SECURE=1` as required for
+prod and the README banner calls it out.
 
 ---
 
@@ -160,19 +171,14 @@ Fine for MVP with a small steward group; needs work as you scale.
 
 Many places use `<div onClick>` instead of `<button>`. Emoji-only icons without `aria-label`. Focus states inconsistent. Run axe-core and fix the top 10 issues before wide launch.
 
-### 19. **No robots.txt**
+### 19. ✅ **No robots.txt** — RESOLVED
 
-Invite-only site should probably block all crawlers:
-```
-User-agent: *
-Disallow: /
-```
+`frontend/public/robots.txt` now blocks all crawlers (invite-only).
 
-Add to `frontend/public/robots.txt`.
+### 20. ✅ **`.DS_Store` committed** — RESOLVED
 
-### 20. **`.DS_Store` committed in the repo**
-
-Add to `.gitignore`.
+Added to `.gitignore`; `scripts/commit_and_push.sh` also untracks
+historical `.DS_Store` files on commit.
 
 ### 21. **Unrelated marketing assets in repo root** (`src/`, `scripts/`, `dist/`, `tips/`, `product_threads/`)
 

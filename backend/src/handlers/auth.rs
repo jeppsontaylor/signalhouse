@@ -19,12 +19,10 @@
 //!      accept it. Add an email column + verification flow.
 //!   2. **No self-serve password reset.** Recovery requires Steward action.
 //!      Once email is added, wire a `POST /api/auth/password-reset` flow.
-//!   3. **No OAuth / passkey / magic-link.** All four are deferred to the
+//!   3. **No OAuth / passkey / magic-link.** All three are deferred to the
 //!      consuming team. The `LoginRequest` schema is intentionally minimal
 //!      so a future `auth_provider` field can be added without breaking
 //!      existing browser sessions.
-//!   4. **No HSTS at the edge.** Set the `Strict-Transport-Security` header
-//!      in your reverse proxy or behind `COOKIE_SECURE=1` before going live.
 //!
 //! See [`LAUNCH_CHECKLIST.md`](../../LAUNCH_CHECKLIST.md) for the full list.
 

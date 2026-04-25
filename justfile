@@ -19,6 +19,35 @@ set shell := ["bash", "-cu"]
 default:
     @just --list
 
+# ─── doctor ───────────────────────────────────────────────────────────────────
+# Verify the toolchain a fresh clone needs to build, test, and run the stack.
+# Run this first if anything else fails. Non-blocking — prints what's missing.
+doctor:
+    @echo "── Required for build ──────────────────────────────────────"
+    @command -v cargo  >/dev/null && echo "✓ cargo  ($(cargo --version))" || echo "✗ cargo  — install rust via https://rustup.rs"
+    @command -v rustc  >/dev/null && echo "✓ rustc  ($(rustc --version))" || echo "✗ rustc  — install via rustup"
+    @command -v node   >/dev/null && echo "✓ node   ($(node --version))"  || echo "✗ node   — install Node 22 (matches .nvmrc / Dockerfile)"
+    @command -v npm    >/dev/null && echo "✓ npm    ($(npm --version))"   || echo "✗ npm    — bundled with node"
+    @command -v just   >/dev/null && echo "✓ just   ($(just --version))"  || echo "✗ just   — brew install just"
+    @echo ""
+    @echo "── Required for run / test ────────────────────────────────"
+    @command -v psql   >/dev/null && echo "✓ psql   ($(psql --version))"  || echo "○ psql   — optional locally; backend talks to Postgres in docker compose"
+    @command -v docker >/dev/null && echo "✓ docker (present)"            || echo "○ docker — needed for `just e2e` and `docker compose up`"
+    @echo ""
+    @echo "── Optional (lanes) ───────────────────────────────────────"
+    @command -v cargo-nextest      >/dev/null && echo "✓ cargo-nextest"      || echo "○ cargo-nextest      — cargo install cargo-nextest --locked"
+    @command -v cargo-insta        >/dev/null && echo "✓ cargo-insta"        || echo "○ cargo-insta        — cargo install cargo-insta --locked"
+    @command -v cargo-public-api   >/dev/null && echo "✓ cargo-public-api"   || echo "○ cargo-public-api   — cargo install cargo-public-api --locked  (also needs `rustup toolchain install nightly`)"
+    @command -v cargo-deny         >/dev/null && echo "✓ cargo-deny"         || echo "○ cargo-deny         — cargo install cargo-deny --locked"
+    @command -v cargo-audit        >/dev/null && echo "✓ cargo-audit"        || echo "○ cargo-audit        — cargo install cargo-audit --locked"
+    @command -v cargo-mutants      >/dev/null && echo "✓ cargo-mutants"      || echo "○ cargo-mutants      — cargo install cargo-mutants --locked"
+    @command -v cargo-llvm-cov     >/dev/null && echo "✓ cargo-llvm-cov"     || echo "○ cargo-llvm-cov     — cargo install cargo-llvm-cov --locked"
+    @command -v cargo-semver-checks >/dev/null && echo "✓ cargo-semver-checks" || echo "○ cargo-semver-checks — cargo install cargo-semver-checks --locked"
+    @command -v gitleaks           >/dev/null && echo "✓ gitleaks"           || echo "○ gitleaks           — brew install gitleaks (or download)"
+    @command -v actionlint         >/dev/null && echo "✓ actionlint"         || echo "○ actionlint         — brew install actionlint"
+    @echo ""
+    @echo "Tip: shortcut to install Cargo helpers in one go: 'just install-tools'."
+
 # ─── fast ─────────────────────────────────────────────────────────────────────
 # Type-check + cheap unit tests. Inner-loop feedback (target < 30s).
 fast:

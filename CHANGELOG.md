@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Phase 5c — fork-readiness round 2.
+  - Avatar URL allowlist validation (`backend/src/handlers/users.rs::validate_avatar_url`) — closes LAUNCH_CHECKLIST blocker #7. HTTPS-only, host on a small allowlist (linkedin.com, media.licdn.com, gravatar.com, GitHub avatars) with subdomain match + optional `AVATAR_CDN_HOST` env extension. 8 unit tests.
+  - `just doctor` recipe — one-command toolchain check for new clones (cargo, rustc, node, npm, just, psql, docker + every optional cargo helper).
+  - `.vscode/settings.json` and `.vscode/extensions.json` so first-clone VS Code users get rust-analyzer + clippy + ESLint fix-on-save + workspace-aware hidden folders out of the box.
+  - `.nvmrc` + `package.json` `engines` field pinning Node >=22 (matches CI + Dockerfile).
+  - `.github/ISSUE_TEMPLATE/bug_report.yml` and `feature_request.yml` (replaces minimal `.md` stubs) — YAML form templates with severity dropdowns, scope estimates, surface-impact checkboxes.
+  - `.github/ISSUE_TEMPLATE/config.yml` — disables blank issues, surfaces the security-disclosure path (private vulnerability reporting) above all templates.
+  - `.github/pull_request_template.md` rewritten with explicit lane checkboxes, owner-routing surface-impact section, risk + rollback, and linked-issue placeholder.
+
+### Changed
+
+- `LAUNCH_CHECKLIST.md` reconciled against the current branch — every blocker that's been shipped is now marked ✅ with file/path pointers; only the genuinely-open items keep a status emoji. README banner updated to match (HSTS was incorrectly listed as open; it's been implemented as `max-age=63072000; includeSubDomains; preload`).
+- `backend/src/handlers/auth.rs` module-doc no longer claims HSTS is missing.
+
+### Fixed
+
+- `just doctor` recipe initially had backticks in an `@echo` that accidentally exec'd `just install-tools` as a side effect; switched to single quotes.
+
 - Phase 5b — runtime verification + fork-readiness pass.
   - All 187 backend tests now pass under `cargo test --workspace --locked`; insta baselines for `ApiError` accepted (20 `.snap` files committed under `backend/src/snapshots/`).
   - Real `cargo-public-api` baseline written to `agent/public-api/sh-domain.txt` (replaces placeholder; ~898 lines, 381 public items).

@@ -1,0 +1,72 @@
+name: Bug report
+description: A reproducible defect — something that should work and doesn't.
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a bug. Please be specific —
+        "doesn't work" is not actionable, "POST /api/threads returns 500
+        when body has 4 KB UTF-8" is.
+
+        For a security vulnerability, do **not** open a public issue. See
+        [SECURITY.md](../SECURITY.md) for the disclosure process.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug. Include the URL/endpoint, the user role, and the expected vs. actual outcome.
+      placeholder: |
+        I'm a Steward viewing /admin/users. Searching for a username with a
+        trailing space returns 0 results, but the same query without the
+        space returns the user. Expected: trim before comparison.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps a stranger could follow.
+      placeholder: |
+        1. Log in as Steward.
+        2. Navigate to /admin/users.
+        3. Search for "jepson001 " (trailing space).
+        4. Result list is empty.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / screenshots
+      description: Backend log lines (with `x-trace-id` if visible), browser console errors, or screenshots.
+      render: text
+
+  - type: input
+    id: backend-commit
+    attributes:
+      label: Backend commit / version
+      description: Output of `git rev-parse HEAD` from the backend deployment, or the docker image tag.
+      placeholder: e.g. 7338fbb or backend:0.1.0-rc4
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - "S1 — production down or data loss"
+        - "S2 — feature broken with no workaround"
+        - "S3 — feature broken but workaround exists"
+        - "S4 — cosmetic / minor"
+    validations:
+      required: true
+
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: OS, browser (for frontend bugs), Postgres version, anything non-standard.
+      placeholder: macOS 14.5, Chrome 130, Postgres 16.4

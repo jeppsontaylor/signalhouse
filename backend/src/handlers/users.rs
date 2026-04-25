@@ -19,6 +19,66 @@ pub struct UserListParams {
     pub sort: Option<String>,
 }
 
+/// Hosts users may set as `avatar_url`. Anything else is rejected.
+///
+/// Why an allowlist: an arbitrary URL becomes a tracking pixel for every
+/// viewer (privacy leak), a potential exfiltration channel, and a
+/// resource-exhaustion vector (a malicious member could point all viewers
+/// at a 500MB image). Restricting to known image hosts removes the
+/// attack surface without giving up profile customization.
+///
+/// To allow your own CDN, set `AVATAR_CDN_HOST=cdn.example.com` (one host
+/// per env var; comma-separated for multiple).
+const AVATAR_ALLOWED_HOSTS: &[&str] = &[
+    "linkedin.com",
+    "media.licdn.com",
+    "static.licdn.com",
+    "gravatar.com",
+    "secure.gravatar.com",
+    "avatars.githubusercontent.com",
+    "github.com",
+];
+
+/// Returns Ok(()) if the URL is a valid HTTPS link to an allowlisted host.
+/// Empty string is allowed (means "clear avatar").
+fn validate_avatar_url(raw: &str) -> Result<(), &'static str> {
+    if raw.is_empty() {
+        return Ok(());
+    }
+    if raw.len() > 2048 {
+        return Err("avatar_url too long");
+    }
+    // Cheap parse — we only need scheme + host.
+    let rest = raw
+        .strip_prefix("https://")
+        .ok_or("avatar_url must be https://")?;
+    let host_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let host = rest[..host_end].to_ascii_lowercase();
+    if host.is_empty() {
+        return Err("avatar_url has no host");
+    }
+    // Allow exact match OR subdomain of any allowlisted host.
+    let host_allowed = AVATAR_ALLOWED_HOSTS
+        .iter()
+        .any(|h| host == *h || host.ends_with(&format!(".{h}")))
+        || avatar_extra_hosts()
+            .iter()
+            .any(|h| host == *h || host.ends_with(&format!(".{h}")));
+    if !host_allowed {
+        return Err("avatar_url host not on allowlist");
+    }
+    Ok(())
+}
+
+fn avatar_extra_hosts() -> Vec<String> {
+    std::env::var("AVATAR_CDN_HOST")
+        .unwrap_or_default()
+        .split(',')
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| !s.is_empty())
+        .collect()
+}
+
 /// Map a user-supplied sort key to a hard-coded ORDER BY fragment.
 /// Never interpolate user input into SQL — match against a known set instead.
 fn order_by(sort: Option<&str>) -> &'static str {
@@ -127,6 +187,12 @@ pub async fn update_profile(
     if let Some(ref dm) = req.dm_permission
         && !matches!(dm.as_str(), "anyone" | "members_only" | "nobody")
     {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    if let Some(ref url) = req.avatar_url
+        && let Err(why) = validate_avatar_url(url)
+    {
+        tracing::debug!("rejected avatar_url: {} ({})", url, why);
         return Err(StatusCode::BAD_REQUEST);
     }
 
@@ -420,4 +486,70 @@ pub async fn social_breakdown(
 fn internal(e: sqlx::Error) -> StatusCode {
     tracing::error!("users handler db error: {}", e);
     StatusCode::INTERNAL_SERVER_ERROR
+}
+
+#[cfg(test)]
+mod tests {
+    use super::validate_avatar_url;
+
+    #[test]
+    fn empty_avatar_url_ok() {
+        assert!(validate_avatar_url("").is_ok());
+    }
+
+    #[test]
+    fn https_to_known_host_ok() {
+        for url in [
+            "https://media.licdn.com/dms/image/abc",
+            "https://secure.gravatar.com/avatar/123",
+            "https://avatars.githubusercontent.com/u/1?v=4",
+            // Subdomain of allowlisted host (e.g. cdn.media.licdn.com).
+            "https://cdn.media.licdn.com/foo",
+        ] {
+            assert!(validate_avatar_url(url).is_ok(), "{url} should pass");
+        }
+    }
+
+    #[test]
+    fn http_rejected() {
+        assert_eq!(
+            validate_avatar_url("http://media.licdn.com/x").unwrap_err(),
+            "avatar_url must be https://",
+        );
+    }
+
+    #[test]
+    fn unknown_host_rejected() {
+        assert_eq!(
+            validate_avatar_url("https://attacker.example.com/pixel.gif").unwrap_err(),
+            "avatar_url host not on allowlist",
+        );
+    }
+
+    #[test]
+    fn over_length_rejected() {
+        let url = format!("https://media.licdn.com/{}", "a".repeat(2100));
+        assert_eq!(
+            validate_avatar_url(&url).unwrap_err(),
+            "avatar_url too long"
+        );
+    }
+
+    #[test]
+    fn url_with_path_query_fragment_ok() {
+        assert!(validate_avatar_url("https://gravatar.com/avatar/abc?s=200&d=mp#frag").is_ok());
+    }
+
+    #[test]
+    fn case_insensitive_host_match() {
+        assert!(validate_avatar_url("https://MEDIA.LICDN.COM/foo").is_ok());
+    }
+
+    #[test]
+    fn no_host_rejected() {
+        assert_eq!(
+            validate_avatar_url("https:///just/path").unwrap_err(),
+            "avatar_url has no host",
+        );
+    }
 }

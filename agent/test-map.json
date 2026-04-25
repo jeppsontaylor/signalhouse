@@ -1,0 +1,337 @@
+{
+  "$schema": "./schemas/test-map.schema.json",
+  "version": 1,
+  "description": "Source path glob → which proof lane(s) cover it, plus the specific tests that exercise it. Agents reading this file should answer 'if I touch X, what do I run?' without grep.",
+  "lanes_legend": {
+    "fast": "just fast — type-check + cheap unit tests",
+    "medium": "just medium — full unit + integration + frontend lint/typecheck",
+    "deep": "just deep — property + mutation + miri",
+    "security": "just security — cargo deny / audit / gitleaks",
+    "release": "just release — public-api + semver + openapi parity",
+    "e2e": "just e2e — Playwright"
+  },
+  "entries": [
+    {
+      "path": "backend/crates/sh-domain/src/ids.rs",
+      "lanes": ["fast", "release"],
+      "tests": [
+        "sh_domain::ids::tests::* (round-trip, parse, distinct types, default mints)",
+        "release lane: cargo-public-api diff vs agent/public-api/sh-domain.txt"
+      ]
+    },
+    {
+      "path": "backend/crates/sh-domain/src/values.rs",
+      "lanes": ["fast", "release"],
+      "tests": [
+        "sh_domain::values::tests::* (boundaries, trim, char rules, serde validates)",
+        "release lane: cargo-public-api diff"
+      ]
+    },
+    {
+      "path": "backend/crates/sh-domain/src/error.rs",
+      "lanes": ["fast", "release"],
+      "tests": [
+        "sh_domain::error::tests::* (stable codes, Display)",
+        "release lane: cargo-public-api diff"
+      ]
+    },
+    {
+      "path": "backend/crates/sh-domain/Cargo.toml",
+      "lanes": ["fast", "release"],
+      "tests": [
+        "Workspace builds (`cargo check --workspace`)",
+        "release lane: cargo-public-api diff"
+      ]
+    },
+    {
+      "path": "backend/crates/sh-application/src/**",
+      "lanes": ["fast"],
+      "tests": [
+        "sh_application::clock::tests::*",
+        "sh_application::errors::tests::*",
+        "sh_application::fakes::tests::* (UserRepo round-trip, conflict, FixedClock, ConstantIdGen)"
+      ]
+    },
+    {
+      "path": "backend/xtask/src/**",
+      "lanes": ["fast"],
+      "tests": [
+        "Manual: `cargo xtask audit-unsafe / audit-lanes / audit-generated / audit-all`"
+      ]
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "lanes": ["release"],
+      "tests": [
+        "Manual: push a tag matching v*; verify draft release lands with SBOM + public-api diff attached"
+      ]
+    },
+    {
+      "path": "frontend/src/types/branded.ts",
+      "lanes": ["medium"],
+      "tests": [
+        "TODO Phase 4: Vitest unit tests for parseDisplayName/parseUsername/parseRoomSlug/parsePostContent"
+      ]
+    },
+    {
+      "path": "agent/public-api/sh-domain.txt",
+      "lanes": ["release"],
+      "tests": [
+        "GENERATED — do not hand-edit. Regen with `just public-api` after intentional surface change."
+      ]
+    },
+    {
+      "path": "backend/src/auth.rs",
+      "lanes": ["fast", "medium", "security"],
+      "tests": [
+        "backend::auth::tests::*",
+        "frontend/e2e/coverage.spec.ts → 'auth' suite",
+        "frontend/e2e/flows.spec.ts → 'login/logout' suite"
+      ]
+    },
+    {
+      "path": "backend/src/error.rs",
+      "lanes": ["fast"],
+      "tests": [
+        "backend::error::tests::* (stable codes, JSON shape, status mapping)"
+      ]
+    },
+    {
+      "path": "backend/src/request_id.rs",
+      "lanes": ["fast"],
+      "tests": [
+        "backend::request_id::tests::* (mint/propagate/garbage-fallback/alias)"
+      ]
+    },
+    {
+      "path": "backend/src/password.rs",
+      "lanes": ["fast", "deep"],
+      "tests": [
+        "backend::password::tests::* (round-trip, policy bounds, timing-safe verify)"
+      ]
+    },
+    {
+      "path": "backend/src/tokens.rs",
+      "lanes": ["fast", "medium", "security"],
+      "tests": [
+        "backend::tokens::tests::* (mint, hash, looks_like_api_token)",
+        "frontend/e2e/coverage.spec.ts → 'api tokens' suite"
+      ]
+    },
+    {
+      "path": "backend/src/ratelimit.rs",
+      "lanes": ["fast", "deep"],
+      "tests": [
+        "backend::ratelimit::tests::* (capacity, refill, burst)",
+        "TODO Phase 4: loom test for concurrent capacity invariant"
+      ]
+    },
+    {
+      "path": "backend/src/usage.rs",
+      "lanes": ["fast"],
+      "tests": [
+        "backend::usage::tests::* (UUID path normalization, hour bucketing)"
+      ]
+    },
+    {
+      "path": "backend/src/cleanup.rs",
+      "lanes": ["fast"],
+      "tests": [
+        "backend::cleanup::tests::* (expired-token sweep, usage prune)"
+      ]
+    },
+    {
+      "path": "backend/src/settings.rs",
+      "lanes": ["fast"],
+      "tests": [
+        "backend::settings::tests::* (cache TTL, get_bool fallthrough)"
+      ]
+    },
+    {
+      "path": "backend/src/vault_nda.rs",
+      "lanes": ["fast", "medium", "release"],
+      "tests": [
+        "backend::vault_nda::tests::* (hash stability, version bump invalidates is_signer)",
+        "frontend/e2e/vault_nda.spec.ts (full sign + access flow)"
+      ]
+    },
+    {
+      "path": "backend/src/handlers/auth.rs",
+      "lanes": ["medium", "security"],
+      "tests": [
+        "frontend/e2e/coverage.spec.ts → 'auth' suite",
+        "frontend/e2e/flows.spec.ts → signup + login + logout"
+      ]
+    },
+    {
+      "path": "backend/src/handlers/posts.rs",
+      "lanes": ["medium"],
+      "tests": [
+        "frontend/e2e/flows.spec.ts → 'post create / vote / mind change'",
+        "frontend/e2e/coverage.spec.ts → 'posts' suite"
+      ]
+    },
+    {
+      "path": "backend/src/handlers/threads.rs",
+      "lanes": ["medium"],
+      "tests": [
+        "backend::handlers::threads::tests::*",
+        "frontend/e2e/flows.spec.ts → 'thread create / pin'"
+      ]
+    },
+    {
+      "path": "backend/src/handlers/dms.rs",
+      "lanes": ["medium"],
+      "tests": [
+        "backend::handlers::dms::tests::* (members_only requires sender NDA)",
+        "frontend/e2e/coverage.spec.ts → 'dms' suite"
+      ]
+    },
+    {
+      "path": "backend/src/handlers/vault_nda.rs",
+      "lanes": ["medium", "release"],
+      "tests": [
+        "backend::handlers::vault_nda::tests::*",
+        "frontend/e2e/vault_nda.spec.ts"
+      ]
+    },
+    {
+      "path": "backend/src/handlers/settings.rs",
+      "lanes": ["medium"],
+      "tests": [
+        "backend::handlers::settings::tests::* (steward gating, public read)",
+        "frontend/e2e/synthetic.spec.ts (admin toggle of synthetic_visible)"
+      ]
+    },
+    {
+      "path": "backend/src/handlers/openapi.rs",
+      "lanes": ["medium", "release"],
+      "tests": [
+        "backend::handlers::openapi::tests::* (parses + matches committed openapi.json)"
+      ]
+    },
+    {
+      "path": "backend/src/handlers/tokens.rs",
+      "lanes": ["medium"],
+      "tests": [
+        "frontend/e2e/coverage.spec.ts → 'tokens' suite"
+      ]
+    },
+    {
+      "path": "backend/src/handlers/invites.rs",
+      "lanes": ["medium"],
+      "tests": [
+        "frontend/e2e/flows.spec.ts → 'invite create + claim'"
+      ]
+    },
+    {
+      "path": "backend/src/bin/mcp_server.rs",
+      "lanes": ["medium"],
+      "tests": [
+        "mcp_server::tests::* (JSON-RPC envelope, tool dispatch)",
+        "TODO Phase 4: end-to-end stdio harness test"
+      ]
+    },
+    {
+      "path": "backend/migrations/**",
+      "lanes": ["medium"],
+      "tests": [
+        "sqlx migrate runs in CI before backend test suite",
+        "production.spec.ts smoke against migrated DB"
+      ]
+    },
+    {
+      "path": "backend/openapi.json",
+      "lanes": ["release"],
+      "tests": [
+        "frontend npm run check:api-types — fails if generated.ts drifts"
+      ]
+    },
+    {
+      "path": "frontend/src/api/client.ts",
+      "lanes": ["medium"],
+      "tests": [
+        "All e2e specs exercise this transitively"
+      ]
+    },
+    {
+      "path": "frontend/src/api/generated.ts",
+      "lanes": ["release"],
+      "tests": [
+        "GENERATED — do not hand-edit. Verified by check:api-types."
+      ]
+    },
+    {
+      "path": "frontend/src/context/**",
+      "lanes": ["medium"],
+      "tests": [
+        "frontend/e2e/flows.spec.ts → AuthContext logout clears cache",
+        "TODO Phase 4: Vitest unit test for AuthContext"
+      ]
+    },
+    {
+      "path": "frontend/src/components/VaultBadge.tsx",
+      "lanes": ["medium"],
+      "tests": [
+        "frontend/e2e/vault_nda.spec.ts (badge appears after NDA sign)"
+      ]
+    },
+    {
+      "path": "frontend/src/components/SyntheticBadge.tsx",
+      "lanes": ["medium"],
+      "tests": [
+        "frontend/e2e/synthetic.spec.ts"
+      ]
+    },
+    {
+      "path": "frontend/src/pages/SignupPage.tsx",
+      "lanes": ["medium"],
+      "tests": [
+        "frontend/e2e/flows.spec.ts → signup",
+        "TODO Phase 4: Vitest unit test for parseLinkedinId"
+      ]
+    },
+    {
+      "path": "frontend/src/pages/VaultNdaPage.tsx",
+      "lanes": ["medium"],
+      "tests": [
+        "frontend/e2e/vault_nda.spec.ts"
+      ]
+    },
+    {
+      "path": "frontend/src/pages/AdminPage.tsx",
+      "lanes": ["medium"],
+      "tests": [
+        "frontend/e2e/synthetic.spec.ts (synthetic_visible toggle)"
+      ]
+    },
+    {
+      "path": "frontend/src/pages/TokensPage.tsx",
+      "lanes": ["medium"],
+      "tests": [
+        "frontend/e2e/coverage.spec.ts → 'tokens' suite"
+      ]
+    }
+  ],
+  "fallback": {
+    "description": "Files not matched above default to the 'medium' lane.",
+    "lane": "medium"
+  },
+  "known_gaps": [
+    "AuthContext logout-clears-cache invariant lacks a Vitest test (manual e2e covers it) — Phase 5",
+    "mcp_server.rs has no end-to-end stdio harness — Phase 5",
+    "agent/public-api/sh-domain.txt is a placeholder — first run with cargo-public-api installed will replace it",
+    "cargo-mutants baseline (target ≥80% caught) needs first scoring run on a dev machine",
+    "Loom test models a simplified bucket; production DashMap-based bucket is not loom-modelled (would need full refactor)"
+  ],
+  "phase_4_additions": {
+    "property_tests": "backend/crates/sh-domain/tests/properties.rs — proptest-driven invariants for parsers + ID round-trips",
+    "snapshot_tests": "backend/src/error.rs::snapshots — insta locks every ApiError variant's wire shape",
+    "loom_scaffold": "backend/tests/loom_token_bucket.rs — model-checks bucket capacity invariant under interleavings",
+    "ratelimit_concurrency": "backend/src/ratelimit.rs::tests — std::thread version of capacity-under-concurrency",
+    "ratelimit_ip_bucket": "backend/src/ratelimit.rs::tests — IP separation + path-tag separation + capacity",
+    "ratelimit_xff": "backend/src/ratelimit.rs::tests — TRUST_FORWARDED_FOR off/on, garbage XFF, missing XFF",
+    "vault_nda_version_bump": "backend/src/vault_nda.rs::tests — signature_grants_access strictly compares versions",
+    "frontend_vitest": "frontend/src/types/branded.test.ts — parser parity with Rust sh-domain (same inputs, same accept/reject)"
+  }
+}

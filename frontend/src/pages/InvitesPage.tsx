@@ -1,24 +1,29 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
-import type { Invitation } from '../types';
+import type { InviteResponse } from '../types';
 
 export default function InvitesPage() {
-  const [invites, setInvites] = useState<Invitation[]>([]);
-  const [newInvite, setNewInvite] = useState<{ code: string; url: string } | null>(null);
+  const queryClient = useQueryClient();
+  const [newInvite, setNewInvite] = useState<InviteResponse | null>(null);
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    api.myInvites().then(i => setInvites(i as Invitation[])).catch(() => {});
-  }, []);
+  const { data: invites = [] } = useQuery({
+    queryKey: ['my_invites'],
+    queryFn: () => api.myInvites()
+  });
 
-  const handleGenerate = async () => {
-    try {
-      const res = await api.generateInvite() as { code: string; url: string };
+  const generateMutation = useMutation({
+    mutationFn: () => api.generateInvite(),
+    onSuccess: (res) => {
       setNewInvite(res);
-      api.myInvites().then(i => setInvites(i as Invitation[]));
-    } catch {
-      alert('You have reached your invite limit.');
-    }
+      queryClient.invalidateQueries({ queryKey: ['my_invites'] });
+    },
+    onError: () => alert('You have reached your invite limit.')
+  });
+
+  const handleGenerate = () => {
+    generateMutation.mutate();
   };
 
   const copyLink = (code: string) => {
@@ -37,8 +42,8 @@ export default function InvitesPage() {
       </div>
       <div className="page-content fade-in">
         <div style={{ maxWidth: 600 }}>
-          <p style={{ color: 'var(--text-dim)', fontSize: 14, marginBottom: 8 }}>
-            Your invites are your reputation. If someone you invite gets flagged, your invite capacity decreases.
+          <p style={{ color: 'var(--text-dim)', fontSize: 14, marginBottom: 8, lineHeight: 1.5 }}>
+            Your invites define the network's immune system. Invite high-signal contributors and your own reputation score compounds. But choose carefully—if someone you sponsor degrades the Commons, your invite capacity evaporates.
           </p>
           <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 20 }}>
             Every invite is a sponsor bond.

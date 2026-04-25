@@ -1,0 +1,10 @@
+---
+source: src/error.rs
+expression: "render(ApiError::DbUnavailable).await"
+---
+{
+  "error": {
+    "code": "internal.db_unavailable",
+    "message": "service temporarily unavailable"
+  }
+}

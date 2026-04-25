@@ -1,0 +1,10 @@
+---
+source: src/error.rs
+expression: "render(ApiError::BodyTooLarge).await"
+---
+{
+  "error": {
+    "code": "validation.body_too_large",
+    "message": "request body too large"
+  }
+}

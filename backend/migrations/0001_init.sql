@@ -12,6 +12,7 @@ CREATE TABLE users (
     display_name    VARCHAR(255) NOT NULL,
     anonymous_name  VARCHAR(100),
     is_anonymous    BOOLEAN DEFAULT false,
+    is_synthetic    BOOLEAN DEFAULT false,
     avatar_url      TEXT,
     title           VARCHAR(255),
     company         VARCHAR(255),
@@ -115,3 +116,11 @@ CREATE TABLE post_feedback (
     UNIQUE(post_id, voter_id)
 );
 CREATE INDEX idx_post_feedback_post ON post_feedback(post_id);
+
+CREATE TABLE app_feedback (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    content     TEXT NOT NULL,
+    created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX idx_app_feedback_user ON app_feedback(user_id);

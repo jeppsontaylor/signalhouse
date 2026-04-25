@@ -1,0 +1,10 @@
+---
+source: src/error.rs
+expression: "render(ApiError::NotFound(\"thread not found\")).await"
+---
+{
+  "error": {
+    "code": "resource.not_found",
+    "message": "thread not found"
+  }
+}

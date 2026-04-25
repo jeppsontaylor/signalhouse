@@ -1,0 +1,10 @@
+---
+source: src/error.rs
+expression: "render(ApiError::LockedOut(\"account locked for 15 minutes\")).await"
+---
+{
+  "error": {
+    "code": "auth.locked_out",
+    "message": "account locked for 15 minutes"
+  }
+}

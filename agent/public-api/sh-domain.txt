@@ -1,0 +1,898 @@
+   Compiling proc-macro2 v1.0.106
+   Compiling quote v1.0.45
+   Compiling unicode-ident v1.0.24
+   Compiling serde_core v1.0.228
+   Compiling libc v0.2.185
+   Compiling getrandom v0.4.2
+    Checking cfg-if v1.0.4
+   Compiling serde v1.0.228
+   Compiling syn v2.0.117
+    Checking uuid v1.23.1
+   Compiling serde_derive v1.0.228
+ Documenting sh-domain v0.1.0 (/Users/bentaylor/Code/SignalHouse/backend/crates/sh-domain)
+warning: unresolved link to `typed_id`
+  --> crates/sh-domain/src/ids.rs:10:60
+   |
+10 | //! everywhere. We accept the tradeoff because the macro [`typed_id!`]
+   |                                                            ^^^^^^^^^ no item named `typed_id` in scope
+   |
+   = note: `macro_rules` named `typed_id` exists in this crate, but it is not in scope at this link's location
+   = note: `#[warn(rustdoc::broken_intra_doc_links)]` on by default
+
+warning: `sh-domain` (lib doc) generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.13s
+pub mod sh_domain
+pub mod sh_domain::error
+pub enum sh_domain::error::DomainError
+pub sh_domain::error::DomainError::DisplayNameChars
+pub sh_domain::error::DomainError::DisplayNameLength
+pub sh_domain::error::DomainError::DisplayNameLength::actual: usize
+pub sh_domain::error::DomainError::PostContentEmpty
+pub sh_domain::error::DomainError::PostContentTooLong
+pub sh_domain::error::DomainError::PostContentTooLong::actual: usize
+pub sh_domain::error::DomainError::RoomSlugChars
+pub sh_domain::error::DomainError::RoomSlugLength
+pub sh_domain::error::DomainError::RoomSlugLength::actual: usize
+pub sh_domain::error::DomainError::RoomSlugStartChar
+pub sh_domain::error::DomainError::UsernameChars
+pub sh_domain::error::DomainError::UsernameLength
+pub sh_domain::error::DomainError::UsernameLength::actual: usize
+pub sh_domain::error::DomainError::UsernameStartChar
+impl sh_domain::error::DomainError
+pub fn sh_domain::error::DomainError::code(&self) -> &'static str
+impl core::clone::Clone for sh_domain::error::DomainError
+pub fn sh_domain::error::DomainError::clone(&self) -> sh_domain::error::DomainError
+impl core::cmp::Eq for sh_domain::error::DomainError
+impl core::cmp::PartialEq for sh_domain::error::DomainError
+pub fn sh_domain::error::DomainError::eq(&self, other: &sh_domain::error::DomainError) -> bool
+impl core::error::Error for sh_domain::error::DomainError
+impl core::fmt::Debug for sh_domain::error::DomainError
+pub fn sh_domain::error::DomainError::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for sh_domain::error::DomainError
+pub fn sh_domain::error::DomainError::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for sh_domain::error::DomainError
+impl core::marker::Freeze for sh_domain::error::DomainError
+impl core::marker::Send for sh_domain::error::DomainError
+impl core::marker::Sync for sh_domain::error::DomainError
+impl core::marker::Unpin for sh_domain::error::DomainError
+impl core::marker::UnsafeUnpin for sh_domain::error::DomainError
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::error::DomainError
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::error::DomainError
+pub mod sh_domain::ids
+pub struct sh_domain::ids::InvitationId(pub uuid::Uuid)
+impl sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::as_uuid(&self) -> &uuid::Uuid
+pub fn sh_domain::ids::InvitationId::into_uuid(self) -> uuid::Uuid
+pub fn sh_domain::ids::InvitationId::new() -> Self
+impl core::clone::Clone for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::clone(&self) -> sh_domain::ids::InvitationId
+impl core::cmp::Eq for sh_domain::ids::InvitationId
+impl core::cmp::Ord for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::cmp(&self, other: &sh_domain::ids::InvitationId) -> core::cmp::Ordering
+impl core::cmp::PartialEq for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::eq(&self, other: &sh_domain::ids::InvitationId) -> bool
+impl core::cmp::PartialOrd for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::partial_cmp(&self, other: &sh_domain::ids::InvitationId) -> core::option::Option<core::cmp::Ordering>
+impl core::convert::From<sh_domain::ids::InvitationId> for uuid::Uuid
+pub fn uuid::Uuid::from(id: sh_domain::ids::InvitationId) -> uuid::Uuid
+impl core::convert::From<uuid::Uuid> for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::from(u: uuid::Uuid) -> Self
+impl core::default::Default for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::default() -> Self
+impl core::fmt::Debug for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::Copy for sh_domain::ids::InvitationId
+impl core::marker::StructuralPartialEq for sh_domain::ids::InvitationId
+impl core::str::traits::FromStr for sh_domain::ids::InvitationId
+pub type sh_domain::ids::InvitationId::Err = uuid::error::Error
+pub fn sh_domain::ids::InvitationId::from_str(s: &str) -> core::result::Result<Self, Self::Err>
+impl serde_core::ser::Serialize for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::deserialize<__D>(__deserializer: __D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Freeze for sh_domain::ids::InvitationId
+impl core::marker::Send for sh_domain::ids::InvitationId
+impl core::marker::Sync for sh_domain::ids::InvitationId
+impl core::marker::Unpin for sh_domain::ids::InvitationId
+impl core::marker::UnsafeUnpin for sh_domain::ids::InvitationId
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::ids::InvitationId
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::ids::InvitationId
+pub struct sh_domain::ids::NdaSignatureId(pub uuid::Uuid)
+impl sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::as_uuid(&self) -> &uuid::Uuid
+pub fn sh_domain::ids::NdaSignatureId::into_uuid(self) -> uuid::Uuid
+pub fn sh_domain::ids::NdaSignatureId::new() -> Self
+impl core::clone::Clone for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::clone(&self) -> sh_domain::ids::NdaSignatureId
+impl core::cmp::Eq for sh_domain::ids::NdaSignatureId
+impl core::cmp::Ord for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::cmp(&self, other: &sh_domain::ids::NdaSignatureId) -> core::cmp::Ordering
+impl core::cmp::PartialEq for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::eq(&self, other: &sh_domain::ids::NdaSignatureId) -> bool
+impl core::cmp::PartialOrd for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::partial_cmp(&self, other: &sh_domain::ids::NdaSignatureId) -> core::option::Option<core::cmp::Ordering>
+impl core::convert::From<sh_domain::ids::NdaSignatureId> for uuid::Uuid
+pub fn uuid::Uuid::from(id: sh_domain::ids::NdaSignatureId) -> uuid::Uuid
+impl core::convert::From<uuid::Uuid> for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::from(u: uuid::Uuid) -> Self
+impl core::default::Default for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::default() -> Self
+impl core::fmt::Debug for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::Copy for sh_domain::ids::NdaSignatureId
+impl core::marker::StructuralPartialEq for sh_domain::ids::NdaSignatureId
+impl core::str::traits::FromStr for sh_domain::ids::NdaSignatureId
+pub type sh_domain::ids::NdaSignatureId::Err = uuid::error::Error
+pub fn sh_domain::ids::NdaSignatureId::from_str(s: &str) -> core::result::Result<Self, Self::Err>
+impl serde_core::ser::Serialize for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::deserialize<__D>(__deserializer: __D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Freeze for sh_domain::ids::NdaSignatureId
+impl core::marker::Send for sh_domain::ids::NdaSignatureId
+impl core::marker::Sync for sh_domain::ids::NdaSignatureId
+impl core::marker::Unpin for sh_domain::ids::NdaSignatureId
+impl core::marker::UnsafeUnpin for sh_domain::ids::NdaSignatureId
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::ids::NdaSignatureId
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::ids::NdaSignatureId
+pub struct sh_domain::ids::PostId(pub uuid::Uuid)
+impl sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::as_uuid(&self) -> &uuid::Uuid
+pub fn sh_domain::ids::PostId::into_uuid(self) -> uuid::Uuid
+pub fn sh_domain::ids::PostId::new() -> Self
+impl core::clone::Clone for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::clone(&self) -> sh_domain::ids::PostId
+impl core::cmp::Eq for sh_domain::ids::PostId
+impl core::cmp::Ord for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::cmp(&self, other: &sh_domain::ids::PostId) -> core::cmp::Ordering
+impl core::cmp::PartialEq for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::eq(&self, other: &sh_domain::ids::PostId) -> bool
+impl core::cmp::PartialOrd for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::partial_cmp(&self, other: &sh_domain::ids::PostId) -> core::option::Option<core::cmp::Ordering>
+impl core::convert::From<sh_domain::ids::PostId> for uuid::Uuid
+pub fn uuid::Uuid::from(id: sh_domain::ids::PostId) -> uuid::Uuid
+impl core::convert::From<uuid::Uuid> for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::from(u: uuid::Uuid) -> Self
+impl core::default::Default for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::default() -> Self
+impl core::fmt::Debug for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::Copy for sh_domain::ids::PostId
+impl core::marker::StructuralPartialEq for sh_domain::ids::PostId
+impl core::str::traits::FromStr for sh_domain::ids::PostId
+pub type sh_domain::ids::PostId::Err = uuid::error::Error
+pub fn sh_domain::ids::PostId::from_str(s: &str) -> core::result::Result<Self, Self::Err>
+impl serde_core::ser::Serialize for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::deserialize<__D>(__deserializer: __D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Freeze for sh_domain::ids::PostId
+impl core::marker::Send for sh_domain::ids::PostId
+impl core::marker::Sync for sh_domain::ids::PostId
+impl core::marker::Unpin for sh_domain::ids::PostId
+impl core::marker::UnsafeUnpin for sh_domain::ids::PostId
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::ids::PostId
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::ids::PostId
+pub struct sh_domain::ids::RoomId(pub uuid::Uuid)
+impl sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::as_uuid(&self) -> &uuid::Uuid
+pub fn sh_domain::ids::RoomId::into_uuid(self) -> uuid::Uuid
+pub fn sh_domain::ids::RoomId::new() -> Self
+impl core::clone::Clone for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::clone(&self) -> sh_domain::ids::RoomId
+impl core::cmp::Eq for sh_domain::ids::RoomId
+impl core::cmp::Ord for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::cmp(&self, other: &sh_domain::ids::RoomId) -> core::cmp::Ordering
+impl core::cmp::PartialEq for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::eq(&self, other: &sh_domain::ids::RoomId) -> bool
+impl core::cmp::PartialOrd for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::partial_cmp(&self, other: &sh_domain::ids::RoomId) -> core::option::Option<core::cmp::Ordering>
+impl core::convert::From<sh_domain::ids::RoomId> for uuid::Uuid
+pub fn uuid::Uuid::from(id: sh_domain::ids::RoomId) -> uuid::Uuid
+impl core::convert::From<uuid::Uuid> for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::from(u: uuid::Uuid) -> Self
+impl core::default::Default for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::default() -> Self
+impl core::fmt::Debug for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::Copy for sh_domain::ids::RoomId
+impl core::marker::StructuralPartialEq for sh_domain::ids::RoomId
+impl core::str::traits::FromStr for sh_domain::ids::RoomId
+pub type sh_domain::ids::RoomId::Err = uuid::error::Error
+pub fn sh_domain::ids::RoomId::from_str(s: &str) -> core::result::Result<Self, Self::Err>
+impl serde_core::ser::Serialize for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::deserialize<__D>(__deserializer: __D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Freeze for sh_domain::ids::RoomId
+impl core::marker::Send for sh_domain::ids::RoomId
+impl core::marker::Sync for sh_domain::ids::RoomId
+impl core::marker::Unpin for sh_domain::ids::RoomId
+impl core::marker::UnsafeUnpin for sh_domain::ids::RoomId
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::ids::RoomId
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::ids::RoomId
+pub struct sh_domain::ids::ThreadId(pub uuid::Uuid)
+impl sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::as_uuid(&self) -> &uuid::Uuid
+pub fn sh_domain::ids::ThreadId::into_uuid(self) -> uuid::Uuid
+pub fn sh_domain::ids::ThreadId::new() -> Self
+impl core::clone::Clone for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::clone(&self) -> sh_domain::ids::ThreadId
+impl core::cmp::Eq for sh_domain::ids::ThreadId
+impl core::cmp::Ord for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::cmp(&self, other: &sh_domain::ids::ThreadId) -> core::cmp::Ordering
+impl core::cmp::PartialEq for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::eq(&self, other: &sh_domain::ids::ThreadId) -> bool
+impl core::cmp::PartialOrd for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::partial_cmp(&self, other: &sh_domain::ids::ThreadId) -> core::option::Option<core::cmp::Ordering>
+impl core::convert::From<sh_domain::ids::ThreadId> for uuid::Uuid
+pub fn uuid::Uuid::from(id: sh_domain::ids::ThreadId) -> uuid::Uuid
+impl core::convert::From<uuid::Uuid> for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::from(u: uuid::Uuid) -> Self
+impl core::default::Default for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::default() -> Self
+impl core::fmt::Debug for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::Copy for sh_domain::ids::ThreadId
+impl core::marker::StructuralPartialEq for sh_domain::ids::ThreadId
+impl core::str::traits::FromStr for sh_domain::ids::ThreadId
+pub type sh_domain::ids::ThreadId::Err = uuid::error::Error
+pub fn sh_domain::ids::ThreadId::from_str(s: &str) -> core::result::Result<Self, Self::Err>
+impl serde_core::ser::Serialize for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::deserialize<__D>(__deserializer: __D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Freeze for sh_domain::ids::ThreadId
+impl core::marker::Send for sh_domain::ids::ThreadId
+impl core::marker::Sync for sh_domain::ids::ThreadId
+impl core::marker::Unpin for sh_domain::ids::ThreadId
+impl core::marker::UnsafeUnpin for sh_domain::ids::ThreadId
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::ids::ThreadId
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::ids::ThreadId
+pub struct sh_domain::ids::TokenId(pub uuid::Uuid)
+impl sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::as_uuid(&self) -> &uuid::Uuid
+pub fn sh_domain::ids::TokenId::into_uuid(self) -> uuid::Uuid
+pub fn sh_domain::ids::TokenId::new() -> Self
+impl core::clone::Clone for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::clone(&self) -> sh_domain::ids::TokenId
+impl core::cmp::Eq for sh_domain::ids::TokenId
+impl core::cmp::Ord for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::cmp(&self, other: &sh_domain::ids::TokenId) -> core::cmp::Ordering
+impl core::cmp::PartialEq for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::eq(&self, other: &sh_domain::ids::TokenId) -> bool
+impl core::cmp::PartialOrd for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::partial_cmp(&self, other: &sh_domain::ids::TokenId) -> core::option::Option<core::cmp::Ordering>
+impl core::convert::From<sh_domain::ids::TokenId> for uuid::Uuid
+pub fn uuid::Uuid::from(id: sh_domain::ids::TokenId) -> uuid::Uuid
+impl core::convert::From<uuid::Uuid> for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::from(u: uuid::Uuid) -> Self
+impl core::default::Default for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::default() -> Self
+impl core::fmt::Debug for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::Copy for sh_domain::ids::TokenId
+impl core::marker::StructuralPartialEq for sh_domain::ids::TokenId
+impl core::str::traits::FromStr for sh_domain::ids::TokenId
+pub type sh_domain::ids::TokenId::Err = uuid::error::Error
+pub fn sh_domain::ids::TokenId::from_str(s: &str) -> core::result::Result<Self, Self::Err>
+impl serde_core::ser::Serialize for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::deserialize<__D>(__deserializer: __D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Freeze for sh_domain::ids::TokenId
+impl core::marker::Send for sh_domain::ids::TokenId
+impl core::marker::Sync for sh_domain::ids::TokenId
+impl core::marker::Unpin for sh_domain::ids::TokenId
+impl core::marker::UnsafeUnpin for sh_domain::ids::TokenId
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::ids::TokenId
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::ids::TokenId
+pub struct sh_domain::ids::UserId(pub uuid::Uuid)
+impl sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::as_uuid(&self) -> &uuid::Uuid
+pub fn sh_domain::ids::UserId::into_uuid(self) -> uuid::Uuid
+pub fn sh_domain::ids::UserId::new() -> Self
+impl core::clone::Clone for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::clone(&self) -> sh_domain::ids::UserId
+impl core::cmp::Eq for sh_domain::ids::UserId
+impl core::cmp::Ord for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::cmp(&self, other: &sh_domain::ids::UserId) -> core::cmp::Ordering
+impl core::cmp::PartialEq for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::eq(&self, other: &sh_domain::ids::UserId) -> bool
+impl core::cmp::PartialOrd for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::partial_cmp(&self, other: &sh_domain::ids::UserId) -> core::option::Option<core::cmp::Ordering>
+impl core::convert::From<sh_domain::ids::UserId> for uuid::Uuid
+pub fn uuid::Uuid::from(id: sh_domain::ids::UserId) -> uuid::Uuid
+impl core::convert::From<uuid::Uuid> for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::from(u: uuid::Uuid) -> Self
+impl core::default::Default for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::default() -> Self
+impl core::fmt::Debug for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::Copy for sh_domain::ids::UserId
+impl core::marker::StructuralPartialEq for sh_domain::ids::UserId
+impl core::str::traits::FromStr for sh_domain::ids::UserId
+pub type sh_domain::ids::UserId::Err = uuid::error::Error
+pub fn sh_domain::ids::UserId::from_str(s: &str) -> core::result::Result<Self, Self::Err>
+impl serde_core::ser::Serialize for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::deserialize<__D>(__deserializer: __D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Freeze for sh_domain::ids::UserId
+impl core::marker::Send for sh_domain::ids::UserId
+impl core::marker::Sync for sh_domain::ids::UserId
+impl core::marker::Unpin for sh_domain::ids::UserId
+impl core::marker::UnsafeUnpin for sh_domain::ids::UserId
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::ids::UserId
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::ids::UserId
+pub mod sh_domain::values
+pub struct sh_domain::values::DisplayName(_)
+impl sh_domain::values::DisplayName
+pub fn sh_domain::values::DisplayName::as_str(&self) -> &str
+pub fn sh_domain::values::DisplayName::into_string(self) -> alloc::string::String
+pub fn sh_domain::values::DisplayName::parse(raw: &str) -> core::result::Result<Self, sh_domain::error::DomainError>
+impl core::clone::Clone for sh_domain::values::DisplayName
+pub fn sh_domain::values::DisplayName::clone(&self) -> sh_domain::values::DisplayName
+impl core::cmp::Eq for sh_domain::values::DisplayName
+impl core::cmp::PartialEq for sh_domain::values::DisplayName
+pub fn sh_domain::values::DisplayName::eq(&self, other: &sh_domain::values::DisplayName) -> bool
+impl core::fmt::Debug for sh_domain::values::DisplayName
+pub fn sh_domain::values::DisplayName::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::values::DisplayName
+pub fn sh_domain::values::DisplayName::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::StructuralPartialEq for sh_domain::values::DisplayName
+impl serde_core::ser::Serialize for sh_domain::values::DisplayName
+pub fn sh_domain::values::DisplayName::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::values::DisplayName
+pub fn sh_domain::values::DisplayName::deserialize<D: serde_core::de::Deserializer<'de>>(d: D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
+impl core::marker::Freeze for sh_domain::values::DisplayName
+impl core::marker::Send for sh_domain::values::DisplayName
+impl core::marker::Sync for sh_domain::values::DisplayName
+impl core::marker::Unpin for sh_domain::values::DisplayName
+impl core::marker::UnsafeUnpin for sh_domain::values::DisplayName
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::values::DisplayName
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::values::DisplayName
+pub struct sh_domain::values::PostContent(_)
+impl sh_domain::values::PostContent
+pub const sh_domain::values::PostContent::MAX_LEN: usize
+pub fn sh_domain::values::PostContent::as_str(&self) -> &str
+pub fn sh_domain::values::PostContent::into_string(self) -> alloc::string::String
+pub fn sh_domain::values::PostContent::len_chars(&self) -> usize
+pub fn sh_domain::values::PostContent::parse(raw: &str) -> core::result::Result<Self, sh_domain::error::DomainError>
+impl core::clone::Clone for sh_domain::values::PostContent
+pub fn sh_domain::values::PostContent::clone(&self) -> sh_domain::values::PostContent
+impl core::cmp::Eq for sh_domain::values::PostContent
+impl core::cmp::PartialEq for sh_domain::values::PostContent
+pub fn sh_domain::values::PostContent::eq(&self, other: &sh_domain::values::PostContent) -> bool
+impl core::fmt::Debug for sh_domain::values::PostContent
+pub fn sh_domain::values::PostContent::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::values::PostContent
+pub fn sh_domain::values::PostContent::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::StructuralPartialEq for sh_domain::values::PostContent
+impl serde_core::ser::Serialize for sh_domain::values::PostContent
+pub fn sh_domain::values::PostContent::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::values::PostContent
+pub fn sh_domain::values::PostContent::deserialize<D: serde_core::de::Deserializer<'de>>(d: D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
+impl core::marker::Freeze for sh_domain::values::PostContent
+impl core::marker::Send for sh_domain::values::PostContent
+impl core::marker::Sync for sh_domain::values::PostContent
+impl core::marker::Unpin for sh_domain::values::PostContent
+impl core::marker::UnsafeUnpin for sh_domain::values::PostContent
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::values::PostContent
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::values::PostContent
+pub struct sh_domain::values::RoomSlug(_)
+impl sh_domain::values::RoomSlug
+pub fn sh_domain::values::RoomSlug::as_str(&self) -> &str
+pub fn sh_domain::values::RoomSlug::into_string(self) -> alloc::string::String
+pub fn sh_domain::values::RoomSlug::parse(raw: &str) -> core::result::Result<Self, sh_domain::error::DomainError>
+impl core::clone::Clone for sh_domain::values::RoomSlug
+pub fn sh_domain::values::RoomSlug::clone(&self) -> sh_domain::values::RoomSlug
+impl core::cmp::Eq for sh_domain::values::RoomSlug
+impl core::cmp::PartialEq for sh_domain::values::RoomSlug
+pub fn sh_domain::values::RoomSlug::eq(&self, other: &sh_domain::values::RoomSlug) -> bool
+impl core::fmt::Debug for sh_domain::values::RoomSlug
+pub fn sh_domain::values::RoomSlug::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::values::RoomSlug
+pub fn sh_domain::values::RoomSlug::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::StructuralPartialEq for sh_domain::values::RoomSlug
+impl serde_core::ser::Serialize for sh_domain::values::RoomSlug
+pub fn sh_domain::values::RoomSlug::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::values::RoomSlug
+pub fn sh_domain::values::RoomSlug::deserialize<D: serde_core::de::Deserializer<'de>>(d: D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
+impl core::marker::Freeze for sh_domain::values::RoomSlug
+impl core::marker::Send for sh_domain::values::RoomSlug
+impl core::marker::Sync for sh_domain::values::RoomSlug
+impl core::marker::Unpin for sh_domain::values::RoomSlug
+impl core::marker::UnsafeUnpin for sh_domain::values::RoomSlug
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::values::RoomSlug
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::values::RoomSlug
+pub struct sh_domain::values::Username(_)
+impl sh_domain::values::Username
+pub fn sh_domain::values::Username::as_str(&self) -> &str
+pub fn sh_domain::values::Username::into_string(self) -> alloc::string::String
+pub fn sh_domain::values::Username::parse(raw: &str) -> core::result::Result<Self, sh_domain::error::DomainError>
+impl core::clone::Clone for sh_domain::values::Username
+pub fn sh_domain::values::Username::clone(&self) -> sh_domain::values::Username
+impl core::cmp::Eq for sh_domain::values::Username
+impl core::cmp::PartialEq for sh_domain::values::Username
+pub fn sh_domain::values::Username::eq(&self, other: &sh_domain::values::Username) -> bool
+impl core::fmt::Debug for sh_domain::values::Username
+pub fn sh_domain::values::Username::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::values::Username
+pub fn sh_domain::values::Username::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::StructuralPartialEq for sh_domain::values::Username
+impl serde_core::ser::Serialize for sh_domain::values::Username
+pub fn sh_domain::values::Username::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::values::Username
+pub fn sh_domain::values::Username::deserialize<D: serde_core::de::Deserializer<'de>>(d: D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
+impl core::marker::Freeze for sh_domain::values::Username
+impl core::marker::Send for sh_domain::values::Username
+impl core::marker::Sync for sh_domain::values::Username
+impl core::marker::Unpin for sh_domain::values::Username
+impl core::marker::UnsafeUnpin for sh_domain::values::Username
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::values::Username
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::values::Username
+pub enum sh_domain::DomainError
+pub sh_domain::DomainError::DisplayNameChars
+pub sh_domain::DomainError::DisplayNameLength
+pub sh_domain::DomainError::DisplayNameLength::actual: usize
+pub sh_domain::DomainError::PostContentEmpty
+pub sh_domain::DomainError::PostContentTooLong
+pub sh_domain::DomainError::PostContentTooLong::actual: usize
+pub sh_domain::DomainError::RoomSlugChars
+pub sh_domain::DomainError::RoomSlugLength
+pub sh_domain::DomainError::RoomSlugLength::actual: usize
+pub sh_domain::DomainError::RoomSlugStartChar
+pub sh_domain::DomainError::UsernameChars
+pub sh_domain::DomainError::UsernameLength
+pub sh_domain::DomainError::UsernameLength::actual: usize
+pub sh_domain::DomainError::UsernameStartChar
+impl sh_domain::error::DomainError
+pub fn sh_domain::error::DomainError::code(&self) -> &'static str
+impl core::clone::Clone for sh_domain::error::DomainError
+pub fn sh_domain::error::DomainError::clone(&self) -> sh_domain::error::DomainError
+impl core::cmp::Eq for sh_domain::error::DomainError
+impl core::cmp::PartialEq for sh_domain::error::DomainError
+pub fn sh_domain::error::DomainError::eq(&self, other: &sh_domain::error::DomainError) -> bool
+impl core::error::Error for sh_domain::error::DomainError
+impl core::fmt::Debug for sh_domain::error::DomainError
+pub fn sh_domain::error::DomainError::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for sh_domain::error::DomainError
+pub fn sh_domain::error::DomainError::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for sh_domain::error::DomainError
+impl core::marker::Freeze for sh_domain::error::DomainError
+impl core::marker::Send for sh_domain::error::DomainError
+impl core::marker::Sync for sh_domain::error::DomainError
+impl core::marker::Unpin for sh_domain::error::DomainError
+impl core::marker::UnsafeUnpin for sh_domain::error::DomainError
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::error::DomainError
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::error::DomainError
+pub struct sh_domain::DisplayName(_)
+impl sh_domain::values::DisplayName
+pub fn sh_domain::values::DisplayName::as_str(&self) -> &str
+pub fn sh_domain::values::DisplayName::into_string(self) -> alloc::string::String
+pub fn sh_domain::values::DisplayName::parse(raw: &str) -> core::result::Result<Self, sh_domain::error::DomainError>
+impl core::clone::Clone for sh_domain::values::DisplayName
+pub fn sh_domain::values::DisplayName::clone(&self) -> sh_domain::values::DisplayName
+impl core::cmp::Eq for sh_domain::values::DisplayName
+impl core::cmp::PartialEq for sh_domain::values::DisplayName
+pub fn sh_domain::values::DisplayName::eq(&self, other: &sh_domain::values::DisplayName) -> bool
+impl core::fmt::Debug for sh_domain::values::DisplayName
+pub fn sh_domain::values::DisplayName::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::values::DisplayName
+pub fn sh_domain::values::DisplayName::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::StructuralPartialEq for sh_domain::values::DisplayName
+impl serde_core::ser::Serialize for sh_domain::values::DisplayName
+pub fn sh_domain::values::DisplayName::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::values::DisplayName
+pub fn sh_domain::values::DisplayName::deserialize<D: serde_core::de::Deserializer<'de>>(d: D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
+impl core::marker::Freeze for sh_domain::values::DisplayName
+impl core::marker::Send for sh_domain::values::DisplayName
+impl core::marker::Sync for sh_domain::values::DisplayName
+impl core::marker::Unpin for sh_domain::values::DisplayName
+impl core::marker::UnsafeUnpin for sh_domain::values::DisplayName
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::values::DisplayName
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::values::DisplayName
+pub struct sh_domain::InvitationId(pub uuid::Uuid)
+impl sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::as_uuid(&self) -> &uuid::Uuid
+pub fn sh_domain::ids::InvitationId::into_uuid(self) -> uuid::Uuid
+pub fn sh_domain::ids::InvitationId::new() -> Self
+impl core::clone::Clone for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::clone(&self) -> sh_domain::ids::InvitationId
+impl core::cmp::Eq for sh_domain::ids::InvitationId
+impl core::cmp::Ord for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::cmp(&self, other: &sh_domain::ids::InvitationId) -> core::cmp::Ordering
+impl core::cmp::PartialEq for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::eq(&self, other: &sh_domain::ids::InvitationId) -> bool
+impl core::cmp::PartialOrd for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::partial_cmp(&self, other: &sh_domain::ids::InvitationId) -> core::option::Option<core::cmp::Ordering>
+impl core::convert::From<sh_domain::ids::InvitationId> for uuid::Uuid
+pub fn uuid::Uuid::from(id: sh_domain::ids::InvitationId) -> uuid::Uuid
+impl core::convert::From<uuid::Uuid> for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::from(u: uuid::Uuid) -> Self
+impl core::default::Default for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::default() -> Self
+impl core::fmt::Debug for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::Copy for sh_domain::ids::InvitationId
+impl core::marker::StructuralPartialEq for sh_domain::ids::InvitationId
+impl core::str::traits::FromStr for sh_domain::ids::InvitationId
+pub type sh_domain::ids::InvitationId::Err = uuid::error::Error
+pub fn sh_domain::ids::InvitationId::from_str(s: &str) -> core::result::Result<Self, Self::Err>
+impl serde_core::ser::Serialize for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::ids::InvitationId
+pub fn sh_domain::ids::InvitationId::deserialize<__D>(__deserializer: __D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Freeze for sh_domain::ids::InvitationId
+impl core::marker::Send for sh_domain::ids::InvitationId
+impl core::marker::Sync for sh_domain::ids::InvitationId
+impl core::marker::Unpin for sh_domain::ids::InvitationId
+impl core::marker::UnsafeUnpin for sh_domain::ids::InvitationId
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::ids::InvitationId
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::ids::InvitationId
+pub struct sh_domain::NdaSignatureId(pub uuid::Uuid)
+impl sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::as_uuid(&self) -> &uuid::Uuid
+pub fn sh_domain::ids::NdaSignatureId::into_uuid(self) -> uuid::Uuid
+pub fn sh_domain::ids::NdaSignatureId::new() -> Self
+impl core::clone::Clone for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::clone(&self) -> sh_domain::ids::NdaSignatureId
+impl core::cmp::Eq for sh_domain::ids::NdaSignatureId
+impl core::cmp::Ord for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::cmp(&self, other: &sh_domain::ids::NdaSignatureId) -> core::cmp::Ordering
+impl core::cmp::PartialEq for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::eq(&self, other: &sh_domain::ids::NdaSignatureId) -> bool
+impl core::cmp::PartialOrd for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::partial_cmp(&self, other: &sh_domain::ids::NdaSignatureId) -> core::option::Option<core::cmp::Ordering>
+impl core::convert::From<sh_domain::ids::NdaSignatureId> for uuid::Uuid
+pub fn uuid::Uuid::from(id: sh_domain::ids::NdaSignatureId) -> uuid::Uuid
+impl core::convert::From<uuid::Uuid> for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::from(u: uuid::Uuid) -> Self
+impl core::default::Default for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::default() -> Self
+impl core::fmt::Debug for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::Copy for sh_domain::ids::NdaSignatureId
+impl core::marker::StructuralPartialEq for sh_domain::ids::NdaSignatureId
+impl core::str::traits::FromStr for sh_domain::ids::NdaSignatureId
+pub type sh_domain::ids::NdaSignatureId::Err = uuid::error::Error
+pub fn sh_domain::ids::NdaSignatureId::from_str(s: &str) -> core::result::Result<Self, Self::Err>
+impl serde_core::ser::Serialize for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::ids::NdaSignatureId
+pub fn sh_domain::ids::NdaSignatureId::deserialize<__D>(__deserializer: __D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Freeze for sh_domain::ids::NdaSignatureId
+impl core::marker::Send for sh_domain::ids::NdaSignatureId
+impl core::marker::Sync for sh_domain::ids::NdaSignatureId
+impl core::marker::Unpin for sh_domain::ids::NdaSignatureId
+impl core::marker::UnsafeUnpin for sh_domain::ids::NdaSignatureId
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::ids::NdaSignatureId
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::ids::NdaSignatureId
+pub struct sh_domain::PostContent(_)
+impl sh_domain::values::PostContent
+pub const sh_domain::values::PostContent::MAX_LEN: usize
+pub fn sh_domain::values::PostContent::as_str(&self) -> &str
+pub fn sh_domain::values::PostContent::into_string(self) -> alloc::string::String
+pub fn sh_domain::values::PostContent::len_chars(&self) -> usize
+pub fn sh_domain::values::PostContent::parse(raw: &str) -> core::result::Result<Self, sh_domain::error::DomainError>
+impl core::clone::Clone for sh_domain::values::PostContent
+pub fn sh_domain::values::PostContent::clone(&self) -> sh_domain::values::PostContent
+impl core::cmp::Eq for sh_domain::values::PostContent
+impl core::cmp::PartialEq for sh_domain::values::PostContent
+pub fn sh_domain::values::PostContent::eq(&self, other: &sh_domain::values::PostContent) -> bool
+impl core::fmt::Debug for sh_domain::values::PostContent
+pub fn sh_domain::values::PostContent::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::values::PostContent
+pub fn sh_domain::values::PostContent::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::StructuralPartialEq for sh_domain::values::PostContent
+impl serde_core::ser::Serialize for sh_domain::values::PostContent
+pub fn sh_domain::values::PostContent::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::values::PostContent
+pub fn sh_domain::values::PostContent::deserialize<D: serde_core::de::Deserializer<'de>>(d: D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
+impl core::marker::Freeze for sh_domain::values::PostContent
+impl core::marker::Send for sh_domain::values::PostContent
+impl core::marker::Sync for sh_domain::values::PostContent
+impl core::marker::Unpin for sh_domain::values::PostContent
+impl core::marker::UnsafeUnpin for sh_domain::values::PostContent
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::values::PostContent
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::values::PostContent
+pub struct sh_domain::PostId(pub uuid::Uuid)
+impl sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::as_uuid(&self) -> &uuid::Uuid
+pub fn sh_domain::ids::PostId::into_uuid(self) -> uuid::Uuid
+pub fn sh_domain::ids::PostId::new() -> Self
+impl core::clone::Clone for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::clone(&self) -> sh_domain::ids::PostId
+impl core::cmp::Eq for sh_domain::ids::PostId
+impl core::cmp::Ord for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::cmp(&self, other: &sh_domain::ids::PostId) -> core::cmp::Ordering
+impl core::cmp::PartialEq for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::eq(&self, other: &sh_domain::ids::PostId) -> bool
+impl core::cmp::PartialOrd for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::partial_cmp(&self, other: &sh_domain::ids::PostId) -> core::option::Option<core::cmp::Ordering>
+impl core::convert::From<sh_domain::ids::PostId> for uuid::Uuid
+pub fn uuid::Uuid::from(id: sh_domain::ids::PostId) -> uuid::Uuid
+impl core::convert::From<uuid::Uuid> for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::from(u: uuid::Uuid) -> Self
+impl core::default::Default for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::default() -> Self
+impl core::fmt::Debug for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::Copy for sh_domain::ids::PostId
+impl core::marker::StructuralPartialEq for sh_domain::ids::PostId
+impl core::str::traits::FromStr for sh_domain::ids::PostId
+pub type sh_domain::ids::PostId::Err = uuid::error::Error
+pub fn sh_domain::ids::PostId::from_str(s: &str) -> core::result::Result<Self, Self::Err>
+impl serde_core::ser::Serialize for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::ids::PostId
+pub fn sh_domain::ids::PostId::deserialize<__D>(__deserializer: __D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Freeze for sh_domain::ids::PostId
+impl core::marker::Send for sh_domain::ids::PostId
+impl core::marker::Sync for sh_domain::ids::PostId
+impl core::marker::Unpin for sh_domain::ids::PostId
+impl core::marker::UnsafeUnpin for sh_domain::ids::PostId
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::ids::PostId
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::ids::PostId
+pub struct sh_domain::RoomId(pub uuid::Uuid)
+impl sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::as_uuid(&self) -> &uuid::Uuid
+pub fn sh_domain::ids::RoomId::into_uuid(self) -> uuid::Uuid
+pub fn sh_domain::ids::RoomId::new() -> Self
+impl core::clone::Clone for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::clone(&self) -> sh_domain::ids::RoomId
+impl core::cmp::Eq for sh_domain::ids::RoomId
+impl core::cmp::Ord for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::cmp(&self, other: &sh_domain::ids::RoomId) -> core::cmp::Ordering
+impl core::cmp::PartialEq for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::eq(&self, other: &sh_domain::ids::RoomId) -> bool
+impl core::cmp::PartialOrd for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::partial_cmp(&self, other: &sh_domain::ids::RoomId) -> core::option::Option<core::cmp::Ordering>
+impl core::convert::From<sh_domain::ids::RoomId> for uuid::Uuid
+pub fn uuid::Uuid::from(id: sh_domain::ids::RoomId) -> uuid::Uuid
+impl core::convert::From<uuid::Uuid> for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::from(u: uuid::Uuid) -> Self
+impl core::default::Default for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::default() -> Self
+impl core::fmt::Debug for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::Copy for sh_domain::ids::RoomId
+impl core::marker::StructuralPartialEq for sh_domain::ids::RoomId
+impl core::str::traits::FromStr for sh_domain::ids::RoomId
+pub type sh_domain::ids::RoomId::Err = uuid::error::Error
+pub fn sh_domain::ids::RoomId::from_str(s: &str) -> core::result::Result<Self, Self::Err>
+impl serde_core::ser::Serialize for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::ids::RoomId
+pub fn sh_domain::ids::RoomId::deserialize<__D>(__deserializer: __D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Freeze for sh_domain::ids::RoomId
+impl core::marker::Send for sh_domain::ids::RoomId
+impl core::marker::Sync for sh_domain::ids::RoomId
+impl core::marker::Unpin for sh_domain::ids::RoomId
+impl core::marker::UnsafeUnpin for sh_domain::ids::RoomId
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::ids::RoomId
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::ids::RoomId
+pub struct sh_domain::RoomSlug(_)
+impl sh_domain::values::RoomSlug
+pub fn sh_domain::values::RoomSlug::as_str(&self) -> &str
+pub fn sh_domain::values::RoomSlug::into_string(self) -> alloc::string::String
+pub fn sh_domain::values::RoomSlug::parse(raw: &str) -> core::result::Result<Self, sh_domain::error::DomainError>
+impl core::clone::Clone for sh_domain::values::RoomSlug
+pub fn sh_domain::values::RoomSlug::clone(&self) -> sh_domain::values::RoomSlug
+impl core::cmp::Eq for sh_domain::values::RoomSlug
+impl core::cmp::PartialEq for sh_domain::values::RoomSlug
+pub fn sh_domain::values::RoomSlug::eq(&self, other: &sh_domain::values::RoomSlug) -> bool
+impl core::fmt::Debug for sh_domain::values::RoomSlug
+pub fn sh_domain::values::RoomSlug::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::values::RoomSlug
+pub fn sh_domain::values::RoomSlug::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::StructuralPartialEq for sh_domain::values::RoomSlug
+impl serde_core::ser::Serialize for sh_domain::values::RoomSlug
+pub fn sh_domain::values::RoomSlug::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::values::RoomSlug
+pub fn sh_domain::values::RoomSlug::deserialize<D: serde_core::de::Deserializer<'de>>(d: D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
+impl core::marker::Freeze for sh_domain::values::RoomSlug
+impl core::marker::Send for sh_domain::values::RoomSlug
+impl core::marker::Sync for sh_domain::values::RoomSlug
+impl core::marker::Unpin for sh_domain::values::RoomSlug
+impl core::marker::UnsafeUnpin for sh_domain::values::RoomSlug
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::values::RoomSlug
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::values::RoomSlug
+pub struct sh_domain::ThreadId(pub uuid::Uuid)
+impl sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::as_uuid(&self) -> &uuid::Uuid
+pub fn sh_domain::ids::ThreadId::into_uuid(self) -> uuid::Uuid
+pub fn sh_domain::ids::ThreadId::new() -> Self
+impl core::clone::Clone for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::clone(&self) -> sh_domain::ids::ThreadId
+impl core::cmp::Eq for sh_domain::ids::ThreadId
+impl core::cmp::Ord for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::cmp(&self, other: &sh_domain::ids::ThreadId) -> core::cmp::Ordering
+impl core::cmp::PartialEq for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::eq(&self, other: &sh_domain::ids::ThreadId) -> bool
+impl core::cmp::PartialOrd for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::partial_cmp(&self, other: &sh_domain::ids::ThreadId) -> core::option::Option<core::cmp::Ordering>
+impl core::convert::From<sh_domain::ids::ThreadId> for uuid::Uuid
+pub fn uuid::Uuid::from(id: sh_domain::ids::ThreadId) -> uuid::Uuid
+impl core::convert::From<uuid::Uuid> for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::from(u: uuid::Uuid) -> Self
+impl core::default::Default for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::default() -> Self
+impl core::fmt::Debug for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::Copy for sh_domain::ids::ThreadId
+impl core::marker::StructuralPartialEq for sh_domain::ids::ThreadId
+impl core::str::traits::FromStr for sh_domain::ids::ThreadId
+pub type sh_domain::ids::ThreadId::Err = uuid::error::Error
+pub fn sh_domain::ids::ThreadId::from_str(s: &str) -> core::result::Result<Self, Self::Err>
+impl serde_core::ser::Serialize for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::ids::ThreadId
+pub fn sh_domain::ids::ThreadId::deserialize<__D>(__deserializer: __D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Freeze for sh_domain::ids::ThreadId
+impl core::marker::Send for sh_domain::ids::ThreadId
+impl core::marker::Sync for sh_domain::ids::ThreadId
+impl core::marker::Unpin for sh_domain::ids::ThreadId
+impl core::marker::UnsafeUnpin for sh_domain::ids::ThreadId
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::ids::ThreadId
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::ids::ThreadId
+pub struct sh_domain::TokenId(pub uuid::Uuid)
+impl sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::as_uuid(&self) -> &uuid::Uuid
+pub fn sh_domain::ids::TokenId::into_uuid(self) -> uuid::Uuid
+pub fn sh_domain::ids::TokenId::new() -> Self
+impl core::clone::Clone for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::clone(&self) -> sh_domain::ids::TokenId
+impl core::cmp::Eq for sh_domain::ids::TokenId
+impl core::cmp::Ord for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::cmp(&self, other: &sh_domain::ids::TokenId) -> core::cmp::Ordering
+impl core::cmp::PartialEq for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::eq(&self, other: &sh_domain::ids::TokenId) -> bool
+impl core::cmp::PartialOrd for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::partial_cmp(&self, other: &sh_domain::ids::TokenId) -> core::option::Option<core::cmp::Ordering>
+impl core::convert::From<sh_domain::ids::TokenId> for uuid::Uuid
+pub fn uuid::Uuid::from(id: sh_domain::ids::TokenId) -> uuid::Uuid
+impl core::convert::From<uuid::Uuid> for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::from(u: uuid::Uuid) -> Self
+impl core::default::Default for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::default() -> Self
+impl core::fmt::Debug for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::Copy for sh_domain::ids::TokenId
+impl core::marker::StructuralPartialEq for sh_domain::ids::TokenId
+impl core::str::traits::FromStr for sh_domain::ids::TokenId
+pub type sh_domain::ids::TokenId::Err = uuid::error::Error
+pub fn sh_domain::ids::TokenId::from_str(s: &str) -> core::result::Result<Self, Self::Err>
+impl serde_core::ser::Serialize for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::ids::TokenId
+pub fn sh_domain::ids::TokenId::deserialize<__D>(__deserializer: __D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Freeze for sh_domain::ids::TokenId
+impl core::marker::Send for sh_domain::ids::TokenId
+impl core::marker::Sync for sh_domain::ids::TokenId
+impl core::marker::Unpin for sh_domain::ids::TokenId
+impl core::marker::UnsafeUnpin for sh_domain::ids::TokenId
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::ids::TokenId
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::ids::TokenId
+pub struct sh_domain::UserId(pub uuid::Uuid)
+impl sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::as_uuid(&self) -> &uuid::Uuid
+pub fn sh_domain::ids::UserId::into_uuid(self) -> uuid::Uuid
+pub fn sh_domain::ids::UserId::new() -> Self
+impl core::clone::Clone for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::clone(&self) -> sh_domain::ids::UserId
+impl core::cmp::Eq for sh_domain::ids::UserId
+impl core::cmp::Ord for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::cmp(&self, other: &sh_domain::ids::UserId) -> core::cmp::Ordering
+impl core::cmp::PartialEq for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::eq(&self, other: &sh_domain::ids::UserId) -> bool
+impl core::cmp::PartialOrd for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::partial_cmp(&self, other: &sh_domain::ids::UserId) -> core::option::Option<core::cmp::Ordering>
+impl core::convert::From<sh_domain::ids::UserId> for uuid::Uuid
+pub fn uuid::Uuid::from(id: sh_domain::ids::UserId) -> uuid::Uuid
+impl core::convert::From<uuid::Uuid> for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::from(u: uuid::Uuid) -> Self
+impl core::default::Default for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::default() -> Self
+impl core::fmt::Debug for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::Copy for sh_domain::ids::UserId
+impl core::marker::StructuralPartialEq for sh_domain::ids::UserId
+impl core::str::traits::FromStr for sh_domain::ids::UserId
+pub type sh_domain::ids::UserId::Err = uuid::error::Error
+pub fn sh_domain::ids::UserId::from_str(s: &str) -> core::result::Result<Self, Self::Err>
+impl serde_core::ser::Serialize for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::ids::UserId
+pub fn sh_domain::ids::UserId::deserialize<__D>(__deserializer: __D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Freeze for sh_domain::ids::UserId
+impl core::marker::Send for sh_domain::ids::UserId
+impl core::marker::Sync for sh_domain::ids::UserId
+impl core::marker::Unpin for sh_domain::ids::UserId
+impl core::marker::UnsafeUnpin for sh_domain::ids::UserId
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::ids::UserId
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::ids::UserId
+pub struct sh_domain::Username(_)
+impl sh_domain::values::Username
+pub fn sh_domain::values::Username::as_str(&self) -> &str
+pub fn sh_domain::values::Username::into_string(self) -> alloc::string::String
+pub fn sh_domain::values::Username::parse(raw: &str) -> core::result::Result<Self, sh_domain::error::DomainError>
+impl core::clone::Clone for sh_domain::values::Username
+pub fn sh_domain::values::Username::clone(&self) -> sh_domain::values::Username
+impl core::cmp::Eq for sh_domain::values::Username
+impl core::cmp::PartialEq for sh_domain::values::Username
+pub fn sh_domain::values::Username::eq(&self, other: &sh_domain::values::Username) -> bool
+impl core::fmt::Debug for sh_domain::values::Username
+pub fn sh_domain::values::Username::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for sh_domain::values::Username
+pub fn sh_domain::values::Username::hash<__H: core::hash::Hasher>(&self, state: &mut __H)
+impl core::marker::StructuralPartialEq for sh_domain::values::Username
+impl serde_core::ser::Serialize for sh_domain::values::Username
+pub fn sh_domain::values::Username::serialize<__S>(&self, __serializer: __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for sh_domain::values::Username
+pub fn sh_domain::values::Username::deserialize<D: serde_core::de::Deserializer<'de>>(d: D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
+impl core::marker::Freeze for sh_domain::values::Username
+impl core::marker::Send for sh_domain::values::Username
+impl core::marker::Sync for sh_domain::values::Username
+impl core::marker::Unpin for sh_domain::values::Username
+impl core::marker::UnsafeUnpin for sh_domain::values::Username
+impl core::panic::unwind_safe::RefUnwindSafe for sh_domain::values::Username
+impl core::panic::unwind_safe::UnwindSafe for sh_domain::values::Username
+pub const sh_domain::VERSION: &str

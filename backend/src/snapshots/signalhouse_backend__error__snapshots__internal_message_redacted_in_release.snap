@@ -1,0 +1,10 @@
+---
+source: src/error.rs
+expression: "render(ApiError::Internal(\"very specific db state\".into())).await"
+---
+{
+  "error": {
+    "code": "internal.unexpected",
+    "message": "very specific db state"
+  }
+}

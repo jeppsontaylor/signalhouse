@@ -1,0 +1,8 @@
+# Cargo aliases for the dev task runner.
+#
+# `cargo xtask <subcommand>` expands to `cargo run --quiet -p xtask -- <subcommand>`.
+# See backend/xtask/src/main.rs for the available subcommands, or run
+# `cargo xtask help`.
+
+[alias]
+xtask = "run --quiet -p xtask --"

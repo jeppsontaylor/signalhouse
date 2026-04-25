@@ -1,0 +1,10 @@
+---
+source: src/error.rs
+expression: "render(ApiError::Timeout).await"
+---
+{
+  "error": {
+    "code": "internal.timeout",
+    "message": "request timed out"
+  }
+}

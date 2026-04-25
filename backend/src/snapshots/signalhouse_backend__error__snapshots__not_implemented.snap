@@ -1,0 +1,10 @@
+---
+source: src/error.rs
+expression: "render(ApiError::NotImplemented(\"Phase 5 deliverable\")).await"
+---
+{
+  "error": {
+    "code": "internal.not_implemented",
+    "message": "Phase 5 deliverable"
+  }
+}

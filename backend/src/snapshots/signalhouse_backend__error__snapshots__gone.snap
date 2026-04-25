@@ -1,0 +1,10 @@
+---
+source: src/error.rs
+expression: "render(ApiError::Gone(\"invitation already claimed\")).await"
+---
+{
+  "error": {
+    "code": "resource.gone",
+    "message": "invitation already claimed"
+  }
+}

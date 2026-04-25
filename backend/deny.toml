@@ -1,0 +1,109 @@
+# cargo-deny configuration for Signal House.
+#
+# Run: `cargo deny check` (from `backend/`).
+# Lane: `just security`.
+# Owner: @security-lead (see agent/owner-map.json).
+#
+# Why this exists:
+#   * Block known-vulnerable transitive deps (advisories).
+#   * Pin license policy so we don't accidentally pull GPL/AGPL.
+#   * Detect duplicate versions of the same crate (slow builds, big binaries).
+#   * Restrict crate sources to crates.io (no surprise git deps).
+#
+# Docs: https://embarkstudios.github.io/cargo-deny/
+
+# ─── advisories ───────────────────────────────────────────────────────────────
+[advisories]
+db-path = "~/.cargo/advisory-db"
+db-urls = ["https://github.com/rustsec/advisory-db"]
+# Yanked crates are deny by default — they were unpublished for a reason.
+yanked = "deny"
+# When ignoring a CVE, document why and bake an expiration date into the
+# reason text — the cargo-deny schema only accepts `{ id, reason }`.
+ignore = [
+    { id = "RUSTSEC-2023-0071", reason = """
+Marvin timing sidechannel in `rsa` 0.9.x. We don't use `rsa` at runtime;
+it's pulled in transitively via `sqlx-mysql`, which is in turn an
+unconditional dep of `sqlx-macros` (offline-mode macro support for every
+backend). Signal House is Postgres-only — no MySQL connection is ever
+established, so the vulnerable code path is unreachable. No upstream fix
+is published yet; revisit when `rsa` ships a constant-time variant.
+
+Expiration: 2026-12-31. After that date this ignore must be re-evaluated.
+""" },
+]
+
+# ─── licenses ─────────────────────────────────────────────────────────────────
+[licenses]
+# Confidence threshold for SPDX license detection. 0.93 is the cargo-deny default.
+confidence-threshold = 0.93
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "Zlib",
+    "MPL-2.0",                    # weak copyleft, file-level — acceptable
+    "CC0-1.0",
+    "0BSD",
+    "BSL-1.0",
+    "CDLA-Permissive-2.0",        # data license, used by webpki-roots
+]
+# Crates with these licenses fail the build.
+# Anything not listed in `allow` is implicitly denied.
+
+# Per-crate license exceptions: clearly justified, time-bounded.
+exceptions = [
+    # Our own workspace crates ship under the Signal House proprietary
+    # license. The SPDX `LicenseRef-` prefix is the standard way to declare
+    # a non-OSI license; we exception-allow each first-party crate.
+    { allow = ["LicenseRef-SignalHouse-Proprietary"], crate = "signalhouse-backend" },
+    { allow = ["LicenseRef-SignalHouse-Proprietary"], crate = "sh-domain" },
+    { allow = ["LicenseRef-SignalHouse-Proprietary"], crate = "sh-application" },
+    { allow = ["LicenseRef-SignalHouse-Proprietary"], crate = "xtask" },
+]
+
+# ─── bans ─────────────────────────────────────────────────────────────────────
+[bans]
+multiple-versions = "warn"
+# Treat wildcard deps as errors — they're a footgun (semver lottery).
+wildcards = "deny"
+# Highlight crates listed below as denied.
+deny = [
+    # Pure security/maintenance bans:
+    { name = "openssl-sys", reason = "We rely on rustls. Pulling openssl risks linking errors and an extra C toolchain dep." },
+    { name = "openssl",     reason = "Same as openssl-sys." },
+    { name = "git2",        reason = "Heavy native libgit2 dep, not needed for runtime." },
+    # `time` < 0.3 has known soundness issues; chrono is our standard.
+    { name = "time", version = "<0.3", reason = "Known soundness issues; use time >= 0.3 or chrono." },
+]
+# Crates we explicitly allow even if they're transitive deps of denied crates.
+allow = []
+# Skip multiple-version warnings for these — typically widely-duped utility
+# crates. Keep this list tight: cargo-deny will warn `unnecessary-skip` for
+# any name here that no longer has a duplicate, so it self-prunes when we
+# upgrade away from a duplicate.
+skip = [
+    { name = "windows-sys" },
+    { name = "windows-targets" },
+    { name = "hashbrown" },
+]
+# Tree-skip prunes a whole subtree from the duplicate-version analysis.
+skip-tree = []
+
+# ─── sources ──────────────────────────────────────────────────────────────────
+[sources]
+# Disallow any crate from a registry we don't know about.
+unknown-registry = "deny"
+# Disallow crates pulled directly from git (always go through crates.io).
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
+
+# When we DO need a git dep (rare), we add it here with a justification:
+# [sources.allow-org]
+# github = ["our-org-name"]

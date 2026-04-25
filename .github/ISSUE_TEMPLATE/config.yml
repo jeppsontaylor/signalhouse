@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/signalhouse-stewards/SignalHouse/security/advisories/new
+    about: Do NOT open a public issue. Report through GitHub Private Vulnerability Reporting; see SECURITY.md for the full disclosure SLA.
+  - name: Question / discussion
+    url: https://github.com/signalhouse-stewards/SignalHouse/discussions
+    about: Open-ended questions about the codebase, architecture, or roadmap. (Bugs and feature requests stay in Issues.)

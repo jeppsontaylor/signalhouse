@@ -1,0 +1,143 @@
+{
+  "$schema": "./schemas/owner-map.schema.json",
+  "version": 1,
+  "description": "Path-glob → required reviewers. CI checks every changed file against this map; matching paths require an approving review from at least one listed owner. The first matching rule wins (top-down).",
+  "rules": [
+    {
+      "path": "agent/owner-map.json",
+      "owners": ["@platform-lead", "@security-lead"],
+      "reason": "The escalation gate itself. Two-key rule."
+    },
+    {
+      "path": "agent/unsafe-ledger.toml",
+      "owners": ["@security-lead"],
+      "reason": "Unsafe additions require security review."
+    },
+    {
+      "path": "agent/proof-lanes.toml",
+      "owners": ["@platform-lead"],
+      "reason": "Lane definitions are the contract; changing them shifts the CI quality bar."
+    },
+    {
+      "path": "backend/src/vault_nda.rs",
+      "owners": ["@security-lead", "@legal-reviewer"],
+      "reason": "Canonical NDA legal text. Bumping NDA_VERSION invalidates every existing signature."
+    },
+    {
+      "path": "backend/crates/sh-domain/**",
+      "owners": ["@api-lead"],
+      "reason": "Pure domain crate. Adding/removing public items is a public-API change; cargo-public-api enforces it on `just release`."
+    },
+    {
+      "path": "backend/crates/sh-application/**",
+      "owners": ["@api-lead"],
+      "reason": "Port traits — the cross-layer contract. Adding a trait method is a breaking change for every adapter."
+    },
+    {
+      "path": "backend/xtask/**",
+      "owners": ["@platform-lead"],
+      "reason": "Dev task runner. Mirror of scripts/ for cross-platform parity."
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "owners": ["@platform-lead", "@security-lead"],
+      "reason": "Tag-cut pipeline produces signed/SBOM-bearing artefacts."
+    },
+    {
+      "path": "agent/public-api/**",
+      "owners": ["@api-lead"],
+      "reason": "Locked baseline of crate public APIs. Drift = intentional contract change."
+    },
+    {
+      "path": "backend/Cargo.toml",
+      "owners": ["@platform-lead", "@security-lead"],
+      "reason": "Workspace root + dependency surface."
+    },
+    {
+      "path": "backend/src/auth.rs",
+      "owners": ["@security-lead"],
+      "reason": "JWT + cookie + API-token resolution. Touch carefully."
+    },
+    {
+      "path": "backend/src/password.rs",
+      "owners": ["@security-lead"],
+      "reason": "argon2id parameters and password policy."
+    },
+    {
+      "path": "backend/src/tokens.rs",
+      "owners": ["@security-lead"],
+      "reason": "API token mint/hash. Format is `shp_…`; SHA-256 hashed at rest."
+    },
+    {
+      "path": "backend/src/ratelimit.rs",
+      "owners": ["@platform-lead"],
+      "reason": "Capacity invariants are load-bearing for abuse mitigation."
+    },
+    {
+      "path": "backend/migrations/**",
+      "owners": ["@db-lead", "@platform-lead"],
+      "reason": "Forward-only schema. Never edit a committed migration; add a new one."
+    },
+    {
+      "path": "backend/openapi.json",
+      "owners": ["@api-lead"],
+      "reason": "Generated, but drift means a backend handler changed shape — confirm the change was intentional."
+    },
+    {
+      "path": "frontend/src/api/generated.ts",
+      "owners": ["@api-lead"],
+      "reason": "Generated. Hand-edits will be clobbered by `npm run generate:api-types`."
+    },
+    {
+      "path": "Cargo.lock",
+      "owners": ["@security-lead"],
+      "reason": "Dependency changes are a supply-chain surface."
+    },
+    {
+      "path": "frontend/package-lock.json",
+      "owners": ["@security-lead"],
+      "reason": "npm supply-chain surface."
+    },
+    {
+      "path": ".github/workflows/**",
+      "owners": ["@platform-lead", "@security-lead"],
+      "reason": "CI is the verification chain; unauthorized edits weaken every other gate."
+    },
+    {
+      "path": "deny.toml",
+      "owners": ["@security-lead"],
+      "reason": "License + advisory + ban policy."
+    },
+    {
+      "path": ".env.example",
+      "owners": ["@platform-lead"],
+      "reason": "Documents required runtime config; production parity check."
+    },
+    {
+      "path": "LICENSE",
+      "owners": ["@legal-reviewer"],
+      "reason": "License changes affect every downstream consumer."
+    },
+    {
+      "path": "SECURITY.md",
+      "owners": ["@security-lead"],
+      "reason": "Vulnerability disclosure contact and supported-version policy."
+    },
+    {
+      "path": "CODEOWNERS",
+      "owners": ["@platform-lead"],
+      "reason": "GitHub-native review requirements."
+    }
+  ],
+  "owner_aliases": {
+    "@platform-lead": ["@bentaylor"],
+    "@security-lead": ["@bentaylor"],
+    "@legal-reviewer": ["@bentaylor"],
+    "@db-lead": ["@bentaylor"],
+    "@api-lead": ["@bentaylor"]
+  },
+  "notes": [
+    "Aliases let us declare role-based ownership today and split roles later without editing every rule.",
+    "If you're adding a new sensitive surface, add a rule here BEFORE shipping the code, not after."
+  ]
+}

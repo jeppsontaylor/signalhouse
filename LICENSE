@@ -1,0 +1,31 @@
+Copyright (c) Signal House contributors. All rights reserved.
+
+This source has been shared with named developers for the purpose of review,
+prototyping, and collaboration. The following uses are NOT granted by this
+license:
+
+  * Public redistribution of the source or any derived work, in whole or
+    in part, in any form (including public Git mirrors, gists, blog posts,
+    or screenshots that disclose substantial implementation detail).
+  * Operation of the software as a network-accessible service for any
+    audience beyond the developers explicitly authorized by the Signal
+    House stewards.
+  * Sub-licensing or transfer of the source to a third party.
+  * Use of the "Signal House" name or marks in any materials.
+
+The following uses ARE permitted to authorized developers:
+
+  * Reading, reviewing, and critiquing the source.
+  * Local builds, local execution, and writing personal notes about the
+    implementation.
+  * Submitting patches back to the Signal House stewards for inclusion.
+  * Forking into a private workspace for prototyping, provided no public
+    redistribution occurs and the patches do not leave the authorized scope.
+
+Replace this license with an open-source license (e.g. MIT, Apache-2.0, or
+AGPL-3.0) if and when the Signal House stewards choose to make the project
+public. Until then, all rights are reserved and the above grants are revocable
+in writing at the stewards' discretion.
+
+Questions about scope: open a private channel with the steward who shared
+this repo with you.

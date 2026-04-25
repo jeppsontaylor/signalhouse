@@ -1,0 +1,53 @@
+# sh-domain — pure domain types for Signal House.
+#
+# This crate is the Contract surface for the application layer. Its rules:
+#   * No I/O. No axum, no sqlx, no tokio, no reqwest.
+#   * No panics in public API (return Result instead).
+#   * Public API is locked down via `cargo public-api` —
+#     see agent/public-api/sh-domain.txt and `just release`.
+#   * Edition 2024, MSRV 1.92.
+#
+# Adding a type here is a deliberate act: it becomes part of the cross-layer
+# vocabulary every other crate uses. Adding a public item is a public-API
+# change (see agent/owner-map.json: @api-lead).
+
+[package]
+name = "sh-domain"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Signal House domain types: typed IDs, validated value objects, DomainError."
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[dev-dependencies]
+serde_json = "1"
+# Property-based testing for the parsers and typed-ID round-trips. Generates
+# thousands of randomised inputs per run; the example-based tests cover known
+# cases, proptest catches the unknown-unknowns.
+proptest = "1.5"
+
+[features]
+# Off by default. Enable from a downstream crate that wants `#[derive(sqlx::Type)]`-
+# style transparency. Pure consumers don't pay the sqlx compile cost.
+default = []
+
+# Stricter than the workspace default — this is the contract layer.
+# We do NOT inherit workspace lints (no `workspace = true`); we declare every
+# rule explicitly so the contract crate's standards are visible at a glance.
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+unused_must_use = "deny"
+
+[lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"

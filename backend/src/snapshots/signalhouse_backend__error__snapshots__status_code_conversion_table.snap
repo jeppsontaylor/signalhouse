@@ -1,0 +1,50 @@
+---
+source: src/error.rs
+expression: mapping
+---
+[
+  {
+    "code": "auth.unauthorized",
+    "status": 401
+  },
+  {
+    "code": "auth.forbidden",
+    "status": 403
+  },
+  {
+    "code": "rate.limited",
+    "status": 429
+  },
+  {
+    "code": "resource.not_found",
+    "status": 404
+  },
+  {
+    "code": "validation.invalid",
+    "status": 400
+  },
+  {
+    "code": "resource.conflict",
+    "status": 409
+  },
+  {
+    "code": "validation.body_too_large",
+    "status": 413
+  },
+  {
+    "code": "internal.timeout",
+    "status": 408
+  },
+  {
+    "code": "internal.db_unavailable",
+    "status": 503
+  },
+  {
+    "code": "internal.not_implemented",
+    "status": 501
+  },
+  {
+    "code": "internal.unexpected",
+    "status": 500
+  }
+]

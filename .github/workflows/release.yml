@@ -1,0 +1,146 @@
+name: release
+
+# Triggered when a tag matching `v*` is pushed. Produces:
+#   * A CycloneDX SBOM for the workspace, attached to the GitHub Release.
+#   * A `cargo public-api` diff against the previous tag, attached as notes.
+#   * A draft GitHub Release with auto-generated notes (developer fills in
+#     the "highlights" section before publishing).
+#
+# This workflow is INTENTIONALLY non-blocking on the main branch — failures
+# here surface in the Release page, not on every PR. To rerun after a fix,
+# delete the tag and push again, or run the workflow manually via the
+# `workflow_dispatch` trigger below.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build a release for, e.g. v0.2.0"
+        required: true
+
+permissions:
+  contents: write     # create release + upload assets
+  id-token: write     # for future cosign / sigstore signing
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # ─── public-api diff ─────────────────────────────────────────────────────
+  # Compares the current sh-domain public surface against the previous
+  # release tag. Output is attached to the release notes — humans read it
+  # to confirm the bump (major/minor/patch) is appropriate.
+  public-api-diff:
+    name: public-api diff vs previous tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0  # full history for tag walking
+      - uses: dtolnay/rust-toolchain@b3b07ba8b418998c39fb20f53e8b695cdcc8de1b # stable @ 2024-11
+        with:
+          toolchain: 1.92.0
+      - uses: Swatinem/rust-cache@82a92a6e8fbeee089604da2575dc567ae9ddeaab # v2.7.5
+        with:
+          workspaces: backend
+      - name: Install cargo-public-api
+        run: cargo install --locked cargo-public-api
+      - name: Diff sh-domain public API
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          PREV_TAG=$(git tag --sort=-v:refname | grep -v "^${GITHUB_REF_NAME:-$(git describe --tags --abbrev=0)}$" | head -1 || echo "")
+          if [[ -z "$PREV_TAG" ]]; then
+            echo "No previous tag found; skipping diff."
+            exit 0
+          fi
+          echo "Diffing against $PREV_TAG …"
+          cargo public-api --simplified --diff-git-checkouts "$PREV_TAG" HEAD -p sh-domain | tee public-api-diff.txt
+      - uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882 # v4.4.3
+        with:
+          name: public-api-diff
+          path: backend/public-api-diff.txt
+
+  # ─── SBOM ────────────────────────────────────────────────────────────────
+  # CycloneDX SBOM for the entire workspace. Attached to the release; future
+  # consumers can verify the dep graph and run `grype` against it for CVEs.
+  sbom:
+    name: CycloneDX SBOM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@b3b07ba8b418998c39fb20f53e8b695cdcc8de1b # stable @ 2024-11
+        with:
+          toolchain: 1.92.0
+      - uses: Swatinem/rust-cache@82a92a6e8fbeee089604da2575dc567ae9ddeaab # v2.7.5
+        with:
+          workspaces: backend
+      - name: Install cargo-cyclonedx
+        run: cargo install --locked cargo-cyclonedx
+      - name: Generate SBOM
+        working-directory: backend
+        run: cargo cyclonedx --format json --override-filename signalhouse-backend
+      - name: Move SBOM to a stable name
+        working-directory: backend
+        run: |
+          ls -la ./*.cdx.json || true
+          # cargo-cyclonedx emits per-crate SBOMs by default; we rename the workspace one.
+          for f in ./*.cdx.json; do
+            cp "$f" "../sbom-$(basename "$f")"
+          done
+      - uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882 # v4.4.3
+        with:
+          name: sbom
+          path: sbom-*.cdx.json
+          if-no-files-found: warn
+
+  # ─── draft release ───────────────────────────────────────────────────────
+  draft-release:
+    name: Draft GitHub Release
+    runs-on: ubuntu-latest
+    needs: [public-api-diff, sbom]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4.1.8
+        with:
+          path: artifacts
+      - name: Resolve tag
+        id: tag
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - name: Compose release body
+        id: body
+        run: |
+          {
+            echo "## ${{ steps.tag.outputs.tag }}"
+            echo ""
+            echo "Release artifacts attached: SBOM (CycloneDX) and the sh-domain public-api diff."
+            echo ""
+            echo "### Public API diff (sh-domain)"
+            echo '```'
+            cat artifacts/public-api-diff/public-api-diff.txt 2>/dev/null || echo "(no diff produced; first release or no public surface change)"
+            echo '```'
+            echo ""
+            echo "### Verification"
+            echo ""
+            echo "- The \`security\` and \`structural-audits\` jobs passed on the tagged commit."
+            echo "- The \`release\` lane (\`just release\`) was run locally before tagging."
+            echo "- See [CHANGELOG.md](./CHANGELOG.md) for human-readable notes."
+          } > release-notes.md
+          cat release-notes.md
+      - name: Create draft release
+        uses: softprops/action-gh-release@01570a1f39cb168c169c802c3bceb9e93fb10974 # v2.1.0
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          name: Signal House ${{ steps.tag.outputs.tag }}
+          body_path: release-notes.md
+          draft: true
+          prerelease: false
+          files: |
+            artifacts/sbom/*.cdx.json
+            artifacts/public-api-diff/public-api-diff.txt

@@ -1,0 +1,10 @@
+---
+source: src/error.rs
+expression: "render(ApiError::RateLimited).await"
+---
+{
+  "error": {
+    "code": "rate.limited",
+    "message": "rate limit exceeded; slow down"
+  }
+}

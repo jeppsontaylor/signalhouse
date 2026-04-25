@@ -1,0 +1,71 @@
+# cargo-nextest profiles for Signal House.
+#
+# Two profiles:
+#   default — used by `just fast` / `just medium` for inner-loop work.
+#   ci      — used by GitHub Actions; emits JUnit XML for downstream parsers.
+#
+# Docs: https://nexte.st/book/configuration.html
+
+[store]
+dir = "target/nextest"
+
+# ─── default profile (local) ──────────────────────────────────────────────────
+[profile.default]
+# Don't retry locally; flake should be loud.
+retries = 0
+# Keep going to surface every failure in one run.
+fail-fast = false
+# Tests slower than this get a warning before being killed.
+slow-timeout = { period = "60s", terminate-after = 3 }
+# Show failures by default; pass `--status-level=all` for verbose.
+status-level = "fail"
+final-status-level = "flaky"
+# Keep stderr/stdout for failed tests, drop them for passes.
+failure-output = "immediate-final"
+success-output = "never"
+# Run integration tests serially to avoid Postgres contention; unit tests parallel.
+test-threads = "num-cpus"
+
+[[profile.default.overrides]]
+# Integration tests that hit a real DB — run one at a time.
+filter = 'kind(test) and (test(integration_) or test(db_))'
+test-threads = 1
+slow-timeout = { period = "120s", terminate-after = 2 }
+
+# ─── ci profile ───────────────────────────────────────────────────────────────
+[profile.ci]
+# Mild retry to absorb network / CI flake; fail twice to mark as flaky.
+retries = { backoff = "exponential", count = 2, delay = "1s", jitter = true }
+fail-fast = false
+slow-timeout = { period = "120s", terminate-after = 3 }
+status-level = "skip"
+final-status-level = "flaky"
+failure-output = "immediate-final"
+success-output = "never"
+test-threads = "num-cpus"
+
+# Emit JUnit XML so GitHub Actions / Buildkite test reporters can consume it.
+[profile.ci.junit]
+path = "junit.xml"
+report-name = "signalhouse-backend"
+store-success-output = false
+store-failure-output = true
+
+[[profile.ci.overrides]]
+# Same DB-serialization rule as default.
+filter = 'kind(test) and (test(integration_) or test(db_))'
+test-threads = 1
+slow-timeout = { period = "240s", terminate-after = 2 }
+
+# ─── deep profile (nightly) ───────────────────────────────────────────────────
+# Used by `just deep` for property-test-heavy runs.
+[profile.deep]
+retries = 0
+fail-fast = false
+# Property tests take longer; raise the slow threshold.
+slow-timeout = { period = "300s", terminate-after = 2 }
+status-level = "all"
+final-status-level = "flaky"
+failure-output = "immediate-final"
+success-output = "final"
+test-threads = "num-cpus"

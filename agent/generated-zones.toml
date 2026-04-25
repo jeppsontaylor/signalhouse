@@ -1,0 +1,72 @@
+# generated-zones.toml — files agents must NOT hand-edit.
+#
+# Each zone names a generator and the command that re-emits it. CI checks that
+# committed files in these globs match a fresh emit; drift fails the build.
+# Hand-editing a generated file is the most common silent regression source.
+#
+# To change a generated file: change the GENERATOR INPUT, then run the regen
+# command. If you can't find the input, ask the listed owner.
+
+schema_version = 1
+
+[[zones]]
+pattern = "frontend/src/api/generated.ts"
+generator = "openapi-typescript via scripts/generate-api-types.mjs"
+input = "backend/openapi.json"
+regen = "cd frontend && npm run generate:api-types"
+verify = "cd frontend && npm run check:api-types"
+owner = "@api-lead"
+notes = "TypeScript bindings for every API endpoint. The frontend imports `paths` from this file. Hand-edits will be silently overwritten."
+
+[[zones]]
+pattern = "backend/openapi.json"
+generator = "utoipa / hand-curated route descriptions in backend/src/handlers/openapi.rs"
+input = "backend/src/handlers/openapi.rs and #[utoipa::path] macros across handlers"
+regen = "cd backend && cargo run --bin signalhouse-backend -- --emit-openapi > openapi.json    # Phase 3"
+verify = "diff backend/openapi.json <(cargo run --bin signalhouse-backend -- --emit-openapi)"
+owner = "@api-lead"
+notes = "Source of truth for the public HTTP API contract. Until Phase 3 wires --emit-openapi, this file is curated by hand inside backend/src/handlers/openapi.rs and the JSON is derived via include_str!. Treat it as generated regardless."
+
+[[zones]]
+pattern = "backend/.sqlx/**"
+generator = "sqlx prepare"
+input = "SQL inside sqlx::query! / query_as! macros across backend/src"
+regen = "cd backend && cargo sqlx prepare --workspace -- --all-targets"
+verify = "cd backend && cargo sqlx prepare --check"
+owner = "@db-lead"
+notes = "Offline query metadata so CI can build without DATABASE_URL. Currently empty — populate on next sqlx-macro change."
+
+[[zones]]
+pattern = "Cargo.lock"
+generator = "cargo"
+input = "backend/Cargo.toml + transitive deps"
+regen = "cd backend && cargo update -p <crate>    # targeted; never blanket-update without security review"
+verify = "cd backend && cargo update --dry-run --locked"
+owner = "@security-lead"
+notes = "Don't commit `cargo update` blanket churn. Targeted bumps only."
+
+[[zones]]
+pattern = "frontend/package-lock.json"
+generator = "npm"
+input = "frontend/package.json"
+regen = "cd frontend && npm install"
+verify = "cd frontend && npm ci"
+owner = "@security-lead"
+notes = "Use `npm install <pkg>` for additions; avoid running bare `npm install` which churns the whole tree."
+
+[[zones]]
+pattern = "agent/public-api/sh-domain.txt"
+generator = "cargo public-api"
+input = "backend/crates/sh-domain/src/**"
+regen = "just public-api    # or: cd backend && cargo public-api --simplified -p sh-domain > ../agent/public-api/sh-domain.txt"
+verify = "cd backend && cargo public-api --simplified -p sh-domain | diff - ../agent/public-api/sh-domain.txt"
+owner = "@api-lead"
+notes = "Phase 3 baseline. Currently a hand-written placeholder; first real run by an env with cargo-public-api will replace it. CI release lane diffs on every tagged build."
+
+# ─── enforcement ──────────────────────────────────────────────────────────────
+# CI runs each `verify` command for every zone whose `pattern` matched a
+# changed file. A non-zero exit blocks the merge with the message:
+#   "Generated zone <pattern> drifted. Run: <regen>"
+[enforcement]
+ci_required = true
+fail_message_template = "Generated zone `{pattern}` drifted. Regenerate with: {regen}"

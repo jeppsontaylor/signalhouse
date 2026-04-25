@@ -1,0 +1,2 @@
+ALTER TABLE threads ADD COLUMN status VARCHAR(50) NOT NULL DEFAULT 'open';
+ALTER TABLE threads ADD COLUMN git_export_path TEXT;

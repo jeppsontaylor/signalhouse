@@ -1,8 +1,21 @@
 node_modules/
 target/
 .env
+.env.prod
+.env.local
+.env.*.local
 *.log
 test-results/
 playwright-report/
 frontend/dist/
+frontend/coverage/
 backend/target/
+.DS_Store
+
+# Insta snapshot review artifacts (the .snap files themselves are committed).
+*.snap.new
+.snap.tmp/
+
+# cargo-mutants intermediate output.
+mutants.out/
+mutants.out.old/

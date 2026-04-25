@@ -1,0 +1,10 @@
+---
+source: src/error.rs
+expression: "render(ApiError::Forbidden(\"steward only\")).await"
+---
+{
+  "error": {
+    "code": "auth.forbidden",
+    "message": "steward only"
+  }
+}

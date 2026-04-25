@@ -1,0 +1,25 @@
+{
+  // Extensions VS Code prompts users to install when they open this workspace.
+  // Keep this list small and consensus-based — every entry is a recommendation
+  // to every contributor.
+  "recommendations": [
+    // Rust
+    "rust-lang.rust-analyzer",
+    "tamasfe.even-better-toml",
+    "vadimcn.vscode-lldb",
+
+    // TypeScript / React / web
+    "dbaeumer.vscode-eslint",
+    "redhat.vscode-yaml",
+
+    // Repo-wide
+    "editorconfig.editorconfig",
+    "github.vscode-github-actions",
+    "skellock.just"
+  ],
+  "unwantedRecommendations": [
+    // The proprietary GH Copilot extension is fine, but we don't push it on
+    // every contributor. Same with prettier — TS uses the built-in formatter.
+    "esbenp.prettier-vscode"
+  ]
+}

@@ -1,0 +1,157 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Cancel in-flight runs for the same ref when a new commit lands.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Default to the minimum-privilege principle. Specific jobs widen as needed.
+permissions:
+  contents: read
+
+# ─── action SHA pinning policy ─────────────────────────────────────────────
+# Every third-party action is pinned to a commit SHA, with a comment naming
+# the version it corresponds to. Renovate / dependabot can bump these; humans
+# should never paste an unpinned `@v4` into this file.
+#
+# To bump a SHA: visit the action's GitHub releases page, copy the SHA of
+# the tagged release, replace it here, update the trailing comment.
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: signalhouse
+          POSTGRES_PASSWORD: signalhouse
+          POSTGRES_DB: signalhouse_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgres://signalhouse:signalhouse@localhost:5432/signalhouse_test
+      JWT_SECRET: ci-secret-ci-secret-ci-secret-32b
+      COOKIE_SECURE: "0"
+      FRONTEND_ORIGIN: http://127.0.0.1:5173
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@b3b07ba8b418998c39fb20f53e8b695cdcc8de1b # stable @ 2024-11
+        with:
+          toolchain: 1.92.0
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@82a92a6e8fbeee089604da2575dc567ae9ddeaab # v2.7.5
+        with:
+          workspaces: backend
+      - name: Format
+        working-directory: backend
+        run: cargo fmt --check
+      - name: Clippy
+        working-directory: backend
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Test
+        working-directory: backend
+        run: cargo test --locked
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        working-directory: frontend
+        run: npm ci
+      - name: Lint
+        working-directory: frontend
+        run: npm run lint
+      - name: Typecheck and build
+        working-directory: frontend
+        run: npm run build
+      - name: Generated API types are current
+        working-directory: frontend
+        run: npm run check:api-types
+      - name: Vitest
+        working-directory: frontend
+        run: npm test
+
+  # ─── security lane ─────────────────────────────────────────────────────────
+  # Equivalent of `just security`. Runs on every PR + push so supply-chain
+  # changes are gated. Each step is allowed to install its own tool — the
+  # toolchain cache amortises the install over time.
+  security:
+    name: security (deny / audit / gitleaks / actionlint)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # gitleaks-action v2.3+ may post inline PR comments on detected
+      # secrets — needs write to do that. Token is the auto-issued workflow
+      # token, scoped to this run only.
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0  # gitleaks scans full history on pushes to main
+      - uses: dtolnay/rust-toolchain@b3b07ba8b418998c39fb20f53e8b695cdcc8de1b # stable @ 2024-11
+        with:
+          toolchain: 1.92.0
+      - uses: Swatinem/rust-cache@82a92a6e8fbeee089604da2575dc567ae9ddeaab # v2.7.5
+        with:
+          workspaces: backend
+      - name: Install cargo-deny
+        run: cargo install --locked cargo-deny
+      - name: cargo deny check
+        working-directory: backend
+        run: cargo deny check
+      - name: Install cargo-audit
+        run: cargo install --locked cargo-audit
+      - name: cargo audit
+        working-directory: backend
+        # Clear any partial advisory-db a previous cache restore may have
+        # left behind — cargo-audit refuses to clone into a non-empty dir.
+        run: |
+          rm -rf "$HOME/.cargo/advisory-db"
+          cargo audit --deny warnings
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.7
+        env:
+          # gitleaks-action v2.3+ requires GITHUB_TOKEN for PR scans (so it can
+          # post inline comments on detected secrets). Use the auto-issued
+          # workflow token — no PAT or org secret needed.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: ${{ github.workspace }}/.gitleaks.toml
+      - name: actionlint
+        # Use the upstream binary-download script directly. The
+        # raven-actions/actionlint action wrapper trips on Node module
+        # resolution after gitleaks-action installs into node_modules/.
+        run: |
+          bash <(curl --silent --show-error --location https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
+          ./actionlint -color
+
+  # ─── structural audits ─────────────────────────────────────────────────────
+  # Cheap, fast, repo-shape checks. Catches drift between the agent/ ledgers
+  # and the source.
+  structural-audits:
+    name: structural audits (lanes / unsafe ledger)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install just
+        uses: extractions/setup-just@e33e0265a09d6d736e2ee1e0eb685ef1de4669ff # v2.0.2
+      - name: Audit lanes (proof-lanes.toml ↔ justfile)
+        run: bash scripts/audit_lanes.sh
+      - name: Audit unsafe (source ↔ unsafe-ledger.toml)
+        run: bash scripts/audit_unsafe.sh

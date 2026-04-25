@@ -41,7 +41,7 @@ use crate::auth::{
     JwtSecret, clear_session_cookie, create_token, enforce_unauth_ip_limit, session_cookie,
 };
 use crate::models::*;
-use crate::password::{hash_password, meets_password_policy, verify_password};
+use crate::password::{VerifyOutcome, hash_password, meets_password_policy, verify_password};
 
 /// Total failed attempts allowed inside the sliding window before lockout fires.
 const LOCKOUT_THRESHOLD: i32 = 5;
@@ -122,9 +122,9 @@ pub async fn login(
         .password_hash
         .as_deref()
         .ok_or(StatusCode::UNAUTHORIZED)?;
-    let verified = verify_password(&req.password, hash).unwrap_or(false);
+    let outcome = verify_password(&req.password, hash).unwrap_or(VerifyOutcome::Mismatch);
 
-    if !verified {
+    if outcome == VerifyOutcome::Mismatch {
         // Bump counter; apply lockout if we crossed the threshold.
         let new_count = failed_login_count + 1;
         if new_count >= LOCKOUT_THRESHOLD {
@@ -152,6 +152,38 @@ pub async fn login(
     // Success: clear counter, stamp login time, issue token + cookie.
     let _ = sqlx::query(
         "UPDATE users SET failed_login_count = 0, locked_until = NULL, last_login_at = NOW() WHERE id = $1",
+    )
+    .bind(user.id)
+    .execute(&pool)
+    .await;
+
+    // Transparent format upgrade: legacy (pre-pepper) hashes get rehashed
+    // to v2 on the next successful login, so users move to the stronger
+    // format without any UX. We swallow errors here — the login already
+    // succeeded; a failed rehash is logged and the user upgrades next time.
+    if outcome == VerifyOutcome::OkNeedsRehash
+        && let Ok(new_hash) = hash_password(&req.password)
+    {
+        let res = sqlx::query(
+            "UPDATE users SET password_hash = $2, password_hash_version = 'argon2id_v2' WHERE id = $1",
+        )
+        .bind(user.id)
+        .bind(&new_hash)
+        .execute(&pool)
+        .await;
+        if let Err(e) = res {
+            tracing::warn!("password rehash to v2 failed for user {}: {}", user.id, e);
+        }
+    }
+
+    // Supersede any pending or approved password-reset request: a successful
+    // login proves the user has the password, so any reset code in flight
+    // becomes moot. Without this the reset code stays valid for 24h after
+    // the user logged in normally — small window but worth closing.
+    let _ = sqlx::query(
+        "UPDATE password_reset_requests
+         SET status = 'used', used_at = NOW()
+         WHERE user_id = $1 AND status IN ('pending', 'approved')",
     )
     .bind(user.id)
     .execute(&pool)
@@ -372,9 +404,9 @@ pub async fn change_password(
         .ok_or(StatusCode::NOT_FOUND)?;
 
     let current_hash = user.password_hash.as_deref().ok_or(StatusCode::FORBIDDEN)?;
-    let verified =
-        crate::password::verify_password(&req.current_password, current_hash).unwrap_or(false);
-    if !verified {
+    let outcome = crate::password::verify_password(&req.current_password, current_hash)
+        .unwrap_or(crate::password::VerifyOutcome::Mismatch);
+    if outcome == crate::password::VerifyOutcome::Mismatch {
         return Err(StatusCode::UNAUTHORIZED);
     }
 
@@ -386,6 +418,7 @@ pub async fn change_password(
     sqlx::query(
         r#"UPDATE users
            SET password_hash = $2,
+               password_hash_version = 'argon2id_v2',
                failed_login_count = 0,
                locked_until = NULL
            WHERE id = $1"#,

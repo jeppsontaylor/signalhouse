@@ -8,6 +8,7 @@ import SignupPage from './pages/SignupPage';
 import NdaPage from './pages/NdaPage';
 import AppShell from './pages/AppShell';
 import { PrivacyPage, TermsPage } from './pages/LegalPage';
+import { RequestPasswordResetPage, ResetPasswordPage } from './pages/PasswordResetPage';
 import './index.css';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -27,6 +28,8 @@ function AppRoutes() {
       <Route path="/nda" element={<NdaPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/terms" element={<TermsPage />} />
+      <Route path="/forgot-password" element={<RequestPasswordResetPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/app/*" element={<ProtectedRoute><AppShell /></ProtectedRoute>} />
     </Routes>
   );

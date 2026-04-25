@@ -7,7 +7,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Pepper added to password hashing.** Beyond per-row argon2id salts,
+  passwords are HMAC-SHA256'd with a process-wide `PASSWORD_PEPPER`
+  env var BEFORE being argon2id-hashed. The pepper is stored OUTSIDE
+  the database, so an attacker who steals only the database can't
+  crack passwords at all — they're missing the secret needed to
+  reconstruct the input. Versioned hash format (`v2$$<phc>` for
+  peppered, raw PHC for legacy) with transparent on-login rehash, so
+  existing users upgrade silently the next time they sign in. Release
+  builds panic if `PASSWORD_PEPPER` is missing or shorter than 32
+  bytes — operators can't accidentally ship without it.
+
 ### Added
+
+- **Scrappy out-of-band password reset via LinkedIn DM** (no email,
+  no SMTP). Closes LAUNCH_CHECKLIST blocker #1's last open piece for
+  the limited launch.
+  - User: `POST /api/auth/request-password-reset` with their username
+    → backend creates a `pending` row in the new
+    `password_reset_requests` table (migration `0012`). Always returns
+    202 to prevent username enumeration; per-IP rate-limited.
+  - User: messages a steward via LinkedIn DM out-of-band.
+  - Steward: opens Sentinel Hub → "Password reset queue" panel
+    (`AdminPage.tsx::PasswordResetQueue`) → clicks each row's
+    "LinkedIn ↗" to verify identity → clicks Approve.
+  - Backend: generates a 32-byte cryptographically random code,
+    base64url-encoded, returns it ONCE to the steward (also recorded
+    as a sha256 hash in the row). Plaintext is **never** persisted,
+    **never** logged.
+  - Steward: copies the revealed code from the green confirmation
+    panel and DMs it to the user via LinkedIn.
+  - User: enters username + code + new password on `/reset-password`
+    → backend looks up the matching approved row, validates expiry
+    (24h), rehashes via the v2 (peppered) format, marks the row used.
+  - Concurrent submits race-safe via single-statement claim
+    (UPDATE … WHERE id = (SELECT … LIMIT 1) RETURNING).
+  - Successful normal login on the same account also supersedes any
+    pending/approved reset request — closes the small window where a
+    code stays valid after a user remembers their password.
+  - 4 new backend handlers (`request_reset`, `reset_password`,
+    `admin_list_pending`, `admin_approve`, `admin_reject`) plus 2 new
+    frontend pages (`/forgot-password`, `/reset-password`) and the
+    Sentinel Hub queue panel. 6 new backend tests for the truncate
+    helper + sha256 + base64url alphabet/length contracts.
+  - LandingPage gains a "Forgot your password?" link beneath the
+    sign-in form.
 
 - Phase 5f — close two more LAUNCH_CHECKLIST gaps without forcing an
   external-provider choice on fork recipients.

@@ -6,6 +6,7 @@ pub mod feedback;
 pub mod flags;
 pub mod invites;
 pub mod openapi;
+pub mod password_reset;
 pub mod posts;
 pub mod rooms;
 pub mod settings;

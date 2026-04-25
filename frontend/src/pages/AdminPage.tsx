@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { useAuth } from '../context/auth';
@@ -62,6 +63,8 @@ export default function AdminPage() {
       </p>
 
       <SyntheticToggle />
+
+      <PasswordResetQueue isAdmin={isAdmin} />
 
       <div style={{ background: 'var(--bg-mid)', borderRadius: 12, border: '1px solid var(--border)' }}>
         {users.map(u => (
@@ -193,6 +196,161 @@ function SyntheticToggle() {
       >
         {mutation.isPending ? '…' : visible ? '✓ Visible' : '✗ Hidden'}
       </button>
+    </div>
+  );
+}
+
+/**
+ * Pending password-reset queue. Each row shows the user, their LinkedIn
+ * URL (so the steward can DM them to verify identity), and Approve/Reject
+ * buttons. Approve returns a single-use code that must be displayed
+ * exactly once for the steward to copy and DM.
+ */
+function PasswordResetQueue({ isAdmin }: { isAdmin: boolean }) {
+  const queryClient = useQueryClient();
+  const { data: requests = [], isLoading } = useQuery({
+    queryKey: ['admin_password_reset_requests'],
+    queryFn: () => api.adminListPasswordResetRequests(),
+    enabled: isAdmin,
+    refetchInterval: 30_000,
+  });
+
+  // Codes returned from approve, keyed by request id. Lifecycle is local
+  // to this component instance — we never persist them.
+  const [revealedCodes, setRevealedCodes] = useState<Record<string, { code: string; expires_at: string }>>({});
+
+  const approveMutation = useMutation({
+    mutationFn: (id: string) => api.adminApprovePasswordReset(id),
+    onSuccess: (data, id) => {
+      setRevealedCodes((prev) => ({ ...prev, [id]: data }));
+      queryClient.invalidateQueries({ queryKey: ['admin_password_reset_requests'] });
+    },
+  });
+
+  const rejectMutation = useMutation({
+    mutationFn: (id: string) => api.adminRejectPasswordReset(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin_password_reset_requests'] });
+    },
+  });
+
+  if (!isAdmin) return null;
+
+  return (
+    <div
+      style={{
+        background: 'var(--bg-mid)',
+        borderRadius: 12,
+        border: '1px solid var(--border)',
+        padding: 16,
+        marginBottom: 20,
+      }}
+    >
+      <h3 style={{ marginTop: 0, marginBottom: 12 }}>
+        Password reset queue
+        {requests.length > 0 && (
+          <span style={{ color: 'var(--text-dim)', fontSize: 14, fontWeight: 400, marginLeft: 8 }}>
+            ({requests.length} pending)
+          </span>
+        )}
+      </h3>
+      <p style={{ color: 'var(--text-dim)', fontSize: 13, marginBottom: 16 }}>
+        Verify each requester's identity via LinkedIn DM before approving. Approving
+        reveals a one-time code — copy it and DM it to the user. The code is shown
+        exactly once and expires in 24 hours.
+      </p>
+      {isLoading && <p style={{ color: 'var(--text-dim)' }}>Loading…</p>}
+      {!isLoading && requests.length === 0 && (
+        <p style={{ color: 'var(--text-dim)' }}>No pending password-reset requests.</p>
+      )}
+      {requests.map((r) => {
+        const revealed = revealedCodes[r.id];
+        return (
+          <div
+            key={r.id}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+              padding: 12,
+              borderTop: '1px solid var(--border)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+              <div>
+                <strong>{r.display_name}</strong>{' '}
+                <span style={{ color: 'var(--text-dim)' }}>({r.username})</span>
+                <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 2 }}>
+                  Requested {new Date(r.requested_at).toLocaleString()}
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                {r.linkedin_url && (
+                  <a
+                    href={r.linkedin_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-ghost btn-sm"
+                  >
+                    LinkedIn ↗
+                  </a>
+                )}
+                <button
+                  className="btn btn-primary btn-sm"
+                  onClick={() => approveMutation.mutate(r.id)}
+                  disabled={approveMutation.isPending || !!revealed}
+                >
+                  {revealed ? 'Approved' : 'Approve'}
+                </button>
+                <button
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => rejectMutation.mutate(r.id)}
+                  disabled={rejectMutation.isPending || !!revealed}
+                  style={{ color: 'var(--red)' }}
+                >
+                  Reject
+                </button>
+              </div>
+            </div>
+            {revealed && (
+              <div
+                role="alert"
+                style={{
+                  marginTop: 8,
+                  padding: 12,
+                  borderRadius: 6,
+                  background: 'rgba(74, 222, 128, 0.08)',
+                  border: '1px solid var(--green)',
+                }}
+              >
+                <div style={{ fontSize: 13, marginBottom: 6, color: 'var(--green)' }}>
+                  ✓ Copy this code and send it to <strong>{r.display_name}</strong> via
+                  LinkedIn DM (expires{' '}
+                  {new Date(revealed.expires_at).toLocaleString()}):
+                </div>
+                <code
+                  style={{
+                    display: 'block',
+                    padding: 10,
+                    borderRadius: 4,
+                    background: 'rgba(0,0,0,0.3)',
+                    fontFamily: 'monospace',
+                    fontSize: 14,
+                    wordBreak: 'break-all',
+                  }}
+                >
+                  {revealed.code}
+                </code>
+                <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 6 }}>
+                  This code is shown exactly once. We do not store it on the server.
+                  If you lose it before sending it, reject this request and ask the
+                  user to submit a new one.
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

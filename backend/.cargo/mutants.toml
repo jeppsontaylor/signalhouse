@@ -1,0 +1,52 @@
+# cargo-mutants configuration.
+#
+# Run: `cargo mutants` (or `just deep` which includes a sharded mutation run).
+# Lane: `deep` (advisory). Promoted to `medium` once we hit ≥80% caught.
+# Owner: per-crate (sh-domain → @api-lead).
+#
+# Strategy:
+#   * Initial scope = pure crates only. The root `signalhouse-backend` crate
+#     touches axum/sqlx/tokio and produces a lot of low-value mutants
+#     (HTTP wiring, env reads, etc.); revisit once we have integration tests
+#     that actually catch those.
+#   * Skip code that's intentionally untested at the unit level (e.g. legal
+#     text constants — covered by the assertion tests in vault_nda.rs).
+#
+# Docs: https://mutants.rs/
+
+# Only mutate the pure domain crate today. Add more crates here as their unit
+# coverage stabilises.
+examine_globs = [
+    "crates/sh-domain/src/**/*.rs",
+]
+
+# Files we explicitly do NOT mutate even if they match the globs above.
+exclude_globs = [
+    # Tests don't get mutated.
+    "**/tests/**",
+    "**/*_test.rs",
+    # Re-export shim — has nothing meaningful to mutate.
+    "crates/sh-domain/src/lib.rs",
+]
+
+# Skip mutants the tooling is bad at:
+#   - Replacing `Default` derives produces noise the harness can't catch.
+#   - Trivial `Display` / `Debug` impls don't carry behaviour.
+exclude_re = [
+    "impl .* for .*Id",                   # tuple-struct impl bodies are macro-generated noise
+    "impl Default for ",                  # Default is derived; mutants are uninteresting
+]
+
+# Test command. We run unit tests only — integration suites with real I/O
+# would dominate the mutation budget without adding catch-rate.
+test_tool = "cargo"
+test_command = ["cargo", "test", "--lib", "-p", "sh-domain"]
+
+# Per-mutant timeout — kill anything that runs longer than this and treat as
+# "missed". sh-domain tests are fast, so 30s is generous.
+timeout_multiplier = 5.0
+minimum_test_timeout = 30
+
+# Output knobs.
+copy_target = false   # don't copy the target/ dir (saves disk; recompiles per mutant)
+output = "mutants.out"

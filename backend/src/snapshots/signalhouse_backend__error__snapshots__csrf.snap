@@ -1,0 +1,10 @@
+---
+source: src/error.rs
+expression: "render(ApiError::Csrf).await"
+---
+{
+  "error": {
+    "code": "auth.csrf",
+    "message": "request blocked by CSRF protection"
+  }
+}

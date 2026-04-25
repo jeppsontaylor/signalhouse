@@ -1,0 +1,10 @@
+---
+source: src/error.rs
+expression: "render(ApiError::Validation(\"display_name must be 2..=40 characters\".to_string())).await"
+---
+{
+  "error": {
+    "code": "validation.invalid",
+    "message": "display_name must be 2..=40 characters"
+  }
+}

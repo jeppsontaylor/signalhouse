@@ -1,3 +1,53 @@
+# signalhouse-backend — the API server + MCP stdio binary.
+#
+# This file is BOTH a [package] AND the root of a [workspace]. That's the
+# incremental path Phase 3 of the MSS rollout chose: we get a shared build
+# graph (so `cargo check --workspace` sees every crate) without having to
+# move `src/` into its own sub-crate on day one.
+#
+# How to add a new workspace crate:
+#   1. `mkdir crates/<name> && cd crates/<name>`
+#   2. `cargo init --lib --edition 2024`
+#   3. Cargo auto-discovers it via `members = ["crates/*"]` below.
+#   4. If the backend needs it, add a path dep: `<name> = { path = "crates/<name>" }`.
+#
+# New crates should be pure / dependency-light. Heavy runtime code (axum, sqlx,
+# tokio) stays in this root crate until the full workspace split (Phase 5).
+
+[workspace]
+members = ["crates/*", "xtask"]
+# `cargo build` / `cargo test` from this directory still operate on the root
+# crate (signalhouse-backend) unless you pass `--workspace`. That keeps the
+# existing dev loop unchanged. xtask is excluded from default-members so
+# `cargo build` doesn't recompile the dev-task runner on every iteration.
+default-members = ["."]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.92"
+# Proprietary, source shared under named-developer terms. See LICENSE.
+license = "LicenseRef-SignalHouse-Proprietary"
+
+[workspace.lints.rust]
+unsafe_code = "warn"
+missing_docs = "allow"  # enforced per-crate for pure/contract crates like sh-domain
+unused_must_use = "deny"
+# `loom` is a custom cfg the loom_* integration tests opt into via
+# RUSTFLAGS="--cfg loom". Declaring it here suppresses unexpected_cfgs without
+# globally allowing the lint.
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(loom)'] }
+
+[workspace.lints.clippy]
+# We're strict in pure crates; root crate is slightly more permissive for now.
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+unwrap_used = "allow"    # handler callsites use .unwrap() in tests; tighten later
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Root crate — the API server + MCP binary.
+# ─────────────────────────────────────────────────────────────────────────────
 [package]
 name = "signalhouse-backend"
 version = "0.1.0"
@@ -6,14 +56,50 @@ edition = "2024"
 [dependencies]
 axum = { version = "0.8", features = ["json"] }
 tokio = { version = "1", features = ["full"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-sqlx = { version = "0.8", features = ["postgres", "runtime-tokio", "macros", "uuid", "chrono"] }
+sqlx = { version = "0.8", features = ["postgres", "runtime-tokio", "macros", "uuid", "chrono", "migrate", "json"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 jsonwebtoken = "9"
 chrono = { version = "0.4", features = ["serde"] }
-tower-http = { version = "0.6", features = ["cors"] }
+tower-http = { version = "0.6", features = ["cors", "set-header", "compression-gzip", "timeout"] }
 dotenvy = "0.15"
 rand = "0.8"
 tracing = "0.1"
-tracing-subscriber = "0.3"
+tracing-subscriber = { version = "0.3", features = ["json", "env-filter"] }
+http = "1.4.0"
+sha2 = "0.10"
+hex = "0.4"
+dashmap = "6"
+once_cell = "1"
+# argon2id for password hashing — memory-hard, industry default.
+argon2 = { version = "0.5", features = ["std"] }
+# Used only by the `signalhouse-mcp` binary (sync HTTP → no need for tokio inside the MCP loop).
+ureq = { version = "2", default-features = false, features = ["json", "tls"] }
+# Phase 3: pure domain types (typed IDs, validated value objects, DomainError).
+sh-domain = { path = "crates/sh-domain" }
+
+[dev-dependencies]
+# `tower::ServiceExt::oneshot` lets unit tests drive an axum Router without binding a port.
+tower = { version = "0.5", features = ["util"] }
+# Snapshot tests for ApiError JSON shape — locks the wire contract via
+# committed `.snap` files. Run `cargo insta review` to accept changes.
+insta = { version = "1.42", features = ["json", "yaml"] }
+# Loom: model-checker for concurrent code. Standalone tests in tests/loom_*.rs
+# explore every interleaving of a small abstract model. Slow — run on demand:
+#   RUSTFLAGS="--cfg loom" cargo test --test loom_token_bucket --release
+loom = "0.7"
+
+[[bin]]
+name = "signalhouse-backend"
+path = "src/main.rs"
+
+[[bin]]
+name = "signalhouse-mcp"
+path = "src/bin/mcp_server.rs"
+
+# Inherit workspace-level lints so `cfg(loom)` and friends are recognized in
+# this crate's integration tests as well.
+[lints]
+workspace = true

@@ -1,0 +1,77 @@
+# Production stack: Postgres + backend + nginx-served frontend.
+#
+# Usage:
+#   cp .env.example .env.prod && edit .env.prod
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+#
+# Put a TLS terminator (Caddy, Traefik, a cloud LB) in front of `frontend:8080`.
+# Do NOT expose Postgres directly.
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-signalhouse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      POSTGRES_DB: ${POSTGRES_DB:-signalhouse}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Only expose to the internal compose network — no published port.
+    expose:
+      - "5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-signalhouse}"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [signalhouse]
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-signalhouse}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-signalhouse}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be 32+ chars}
+      COOKIE_SECURE: "1"
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:?FRONTEND_ORIGIN must be set (e.g. https://signalhouse.example.com)}
+      RUN_MIGRATIONS: "1"
+      SEED_ENABLED: "0"
+      CLEANUP_ENABLED: "1"
+      LOG_FORMAT: json
+      RUST_LOG: info
+      TRUST_FORWARDED_FOR: "1"
+    expose:
+      - "3001"
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/3001 && printf 'GET /api/health HTTP/1.0\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q 200"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks: [signalhouse]
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      # Expose only to the TLS terminator in front. If you don't have one, bind to
+      # 443 via a reverse proxy (Caddy/Traefik/nginx-with-certbot), NOT directly.
+      - "8080:8080"
+    networks: [signalhouse]
+
+volumes:
+  pgdata:
+
+networks:
+  signalhouse:
+    driver: bridge

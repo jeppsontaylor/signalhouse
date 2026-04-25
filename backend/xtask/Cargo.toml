@@ -1,0 +1,37 @@
+# xtask — Rust-based dev task runner.
+#
+# Lives inside the workspace so `cargo xtask <subcommand>` works from any
+# crate root. Mirrors the bash scripts under `scripts/` so contributors on
+# Windows (or anywhere bash is awkward) get the same surface.
+#
+# Subcommands:
+#   audit-unsafe      Verify every `unsafe` block is declared in agent/unsafe-ledger.toml
+#   audit-lanes       Verify justfile recipes match agent/proof-lanes.toml
+#   audit-generated   Verify generated zones aren't stale (calls `npm run check:api-types`)
+#   audit-all         Run all audit-* subcommands
+#   install-tools     Install the cargo-side tooling the lanes use
+#
+# When the bash scripts and this binary disagree, the bash scripts are
+# canonical (they're what CI runs). Open a bug.
+
+[package]
+name = "xtask"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Signal House dev task runner."
+publish = false
+
+[dependencies]
+# No fancy deps — keep `cargo xtask` install-free.
+# We parse args manually to avoid pulling clap into every workspace build.
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"

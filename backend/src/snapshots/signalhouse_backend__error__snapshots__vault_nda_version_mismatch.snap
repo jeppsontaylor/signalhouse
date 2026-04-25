@@ -1,0 +1,10 @@
+---
+source: src/error.rs
+expression: "render(ApiError::VaultNdaVersionMismatch).await"
+---
+{
+  "error": {
+    "code": "vault.nda_version_mismatch",
+    "message": "your NDA signature is for a prior version; please re-sign"
+  }
+}

@@ -1,0 +1,65 @@
+# gitleaks config for Signal House.
+#
+# Run: `gitleaks detect --no-banner --redact --source .`
+# Lane: `just security`.
+# Owner: @security-lead.
+#
+# We extend the gitleaks built-in default ruleset (`use-default = true`) and
+# add allowlists for paths we know are noisy but safe.
+
+title = "Signal House gitleaks config"
+
+# Use gitleaks' bundled default rules (AWS keys, GCP keys, generic API keys, etc).
+# To override or supplement, add `[[rules]]` entries below.
+[extend]
+useDefault = true
+
+# ─── allowlist (global) ───────────────────────────────────────────────────────
+[allowlist]
+description = "Paths and patterns that are known-safe and noisy."
+# Paths to exclude from scanning entirely.
+paths = [
+    # SQLx offline metadata is generated, not source-of-truth.
+    '''^backend/\.sqlx/.*$''',
+    # Build artefacts.
+    '''^backend/target/.*$''',
+    '''^frontend/dist/.*$''',
+    '''^frontend/node_modules/.*$''',
+    '''^node_modules/.*$''',
+    # Lock files — gitleaks regularly false-positives on hashes.
+    '''^Cargo\.lock$''',
+    '''^frontend/package-lock\.json$''',
+    # Documentation history (audit trail).
+    '''^AUDIT_REPORT\.md$''',
+    # Auto-generated frontend types.
+    '''^frontend/src/api/generated\.ts$''',
+    # OpenAPI spec (no secrets in schema).
+    '''^backend/openapi\.json$''',
+    # Test fixtures — explicit dev creds gated by name.
+    '''.*test.*fixture.*''',
+]
+# Regexes to allow even if they match a rule.
+regexes = [
+    # `dev-password-123` is the documented dev seed password and lives only in
+    # #[cfg(test)] paths and the gated seed module. Verified by audit (round 12).
+    '''dev-password-123''',
+    # JWT_SECRET=ci-secret-… in CI workflow is a fixed test value.
+    '''ci-secret-ci-secret-ci-secret-32b''',
+    # The argon2id PHC test vector is non-secret.
+    '''\$argon2id\$v=19\$m=19456,t=2,p=1\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+''',
+    # Example tokens in docs use the `shp_example_…` prefix.
+    '''shp_example_[A-Za-z0-9]{16,}''',
+]
+# Specific commits to skip — usually historical false positives we've reviewed.
+# commits = ["abc123…"]
+
+# ─── custom rules (placeholder) ───────────────────────────────────────────────
+# Add project-specific patterns here. Example:
+# [[rules]]
+# id = "signal-house-internal-token"
+# description = "Signal House issued API token"
+# regex = '''shp_[A-Za-z0-9]{32,}'''
+# tags = ["api-token"]
+# [[rules.allowlists]]
+# regexTarget = "match"
+# regexes = ['''shp_example_[A-Za-z0-9]{16,}''']

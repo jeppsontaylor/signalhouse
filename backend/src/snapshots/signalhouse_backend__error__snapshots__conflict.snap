@@ -1,0 +1,10 @@
+---
+source: src/error.rs
+expression: "render(ApiError::Conflict(\"username already taken\")).await"
+---
+{
+  "error": {
+    "code": "resource.conflict",
+    "message": "username already taken"
+  }
+}

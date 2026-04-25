@@ -1,0 +1,105 @@
+# Changelog
+
+All notable changes to Signal House are recorded here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Phase 5b — runtime verification + fork-readiness pass.
+  - All 187 backend tests now pass under `cargo test --workspace --locked`; insta baselines for `ApiError` accepted (20 `.snap` files committed under `backend/src/snapshots/`).
+  - Real `cargo-public-api` baseline written to `agent/public-api/sh-domain.txt` (replaces placeholder; ~898 lines, 381 public items).
+  - 61 Vitest cases pass; coverage config moved to dedicated `frontend/vitest.config.ts` to work around vite 8 / vitest 2 type-resolution clash.
+  - `.github/dependabot.yml` covering Cargo, npm, and GitHub Actions on a weekly Monday cadence with grouped minor/patch updates.
+  - Prominent README banner clarifying the demo / not-yet-production-deployable status (auth gaps, missing email column, no HSTS).
+  - `backend/src/handlers/auth.rs` module-doc enumerates the four remaining auth gaps (no email, no self-serve reset, no OAuth/passkey, no edge HSTS).
+
+### Changed
+
+- `LICENSE` — proprietary terms made explicit (named-developer share, no public redistribution, replace with OSS license if/when public).
+- `backend/Cargo.toml` workspace license changed from `MIT` to `LicenseRef-SignalHouse-Proprietary` so SBOMs and metadata reflect actual terms.
+- `justfile` `fast` lane: drop `--lib --bins` filter (signalhouse-backend is bin-only; `--lib` errored). Now runs full workspace tests.
+- Inherit `[workspace.lints]` into the root `signalhouse-backend` package via `[lints] workspace = true`; declare `cfg(loom)` as a known cfg so `loom_token_bucket.rs` doesn't trip `unexpected_cfgs`.
+- `agent/unsafe-ledger.toml` audit script (`scripts/audit_unsafe.sh`) now uses POSIX-portable `[[:space:]]` so it works under BSD sed on macOS.
+- `ApiError` enum + `code` constants + `ApiResult` alias marked `#[allow(dead_code)]` with a why-comment until handlers migrate to them in Phase 6.
+
+### Fixed
+
+- `prop_assert_eq!` / `prop_assert!` calls in `crates/sh-domain/tests/properties.rs` switched from format-arg captures to explicit positional args (proptest macros can't expand format-arg captures).
+- Borrow-checker error in `ratelimit.rs` test helper `header_map`: convert `&str` to `HeaderName::from_bytes` before insertion.
+- Test parallelism race on `CLEANUP_ENABLED` env var in `cleanup.rs::tests` — env-touching tests now serialize through a `Mutex<()>`.
+- Frontend lockfile regenerated with `--include=optional` so `npm ci` (used by `just medium`) succeeds for all platform-specific esbuild binaries.
+
+### Earlier — Phase 5 (workspace expansion + release pipeline)
+
+- Phase 5 — workspace expansion + release pipeline.
+  - New `sh-application` crate: port-trait scaffold (Clock, IdGen, UserRepo, ThreadRepo, PostRepo). No adapters wired yet.
+  - New `xtask` crate: Rust-based dev task runner (`cargo xtask audit-unsafe / audit-lanes / install-tools`).
+  - New `.github/workflows/release.yml`: tag-triggered release pipeline. Runs `public-api` diff, generates a CycloneDX SBOM, drafts a GitHub Release.
+  - `/metrics` endpoint: Prometheus-format counters/gauges (request count, in-flight, db-pool saturation).
+  - `/health/db` upgraded to report pool saturation (`active`, `idle`, `max`).
+  - `ARCHITECTURE.md`: cross-crate mermaid diagram + layer rules.
+  - This `CHANGELOG.md` (Keep a Changelog format).
+
+### Changed
+
+- All third-party GitHub Actions in `.github/workflows/` pinned to commit SHAs.
+- `README.md` rewritten for clarity; points new contributors at `agent/AGENTS.md`.
+- `CONTRIBUTING.md` expanded with the conventional-commits + lane-discipline rules.
+
+### Phase 4 — Proof surface (shipped)
+
+- Property tests for `sh-domain` parsers (`tests/properties.rs`, proptest).
+- Insta snapshot tests for every `ApiError` variant (`src/error.rs::snapshots`).
+- Loom scaffold for token-bucket capacity invariant (`tests/loom_token_bucket.rs`).
+- Backend test gap fills: ratelimit concurrency, IP-bucket, `client_ip` XFF parsing, vault NDA version-bump contract.
+- Frontend Vitest + MSW wired; 45-test parity suite for `branded.ts` parsers vs Rust `sh-domain`.
+- `cargo-mutants` config scoped to `sh-domain`; `just mutants` recipe.
+
+### Phase 3 — Contract surface (shipped)
+
+- `backend/` becomes a Cargo workspace; `[workspace.package]` shared edition/MSRV/license.
+- New `sh-domain` crate: typed IDs (`UserId`/`ThreadId`/…), validated value objects (`DisplayName`/`Username`/`RoomSlug`/`PostContent`), `DomainError` with stable codes.
+- `cargo-public-api` baseline at `agent/public-api/sh-domain.txt`; `release` lane diffs.
+- Frontend mirror: `frontend/src/types/branded.ts` with branded ID types and parser parity.
+
+### Phase 2 — Policy + Diagnostic (shipped)
+
+- `backend/src/error.rs`: `ApiError` enum with stable `code` strings + JSON `IntoResponse`.
+- `backend/src/request_id.rs`: middleware that mints/propagates `x-trace-id` and threads it through tracing spans.
+- `backend/deny.toml`: cargo-deny config (license allowlist, advisories, dep bans, source restrictions).
+- `.gitleaks.toml`: secret scanner config with allowlists.
+- `SECURITY.md` rewritten with disclosure SLA + safe-harbour terms.
+- `CODEOWNERS` mirrored against `agent/owner-map.json` (role-aliased for the post-team-growth case).
+- CI gains `security` + `structural-audits` jobs.
+
+### Phase 1 — Navigation surface (shipped)
+
+- `agent/` directory established:
+  - `AGENTS.md` — repo TL;DR + repo map + the loop + where-to-put-X + foot-guns.
+  - `owner-map.json` — path-glob → required reviewers.
+  - `test-map.json` — path-glob → covering lanes/tests.
+  - `proof-lanes.toml` — declarative lane contract (fast/medium/deep/security/release/e2e).
+  - `generated-zones.toml` — files agents must NOT hand-edit.
+  - `unsafe-ledger.toml` — every `unsafe` block, audited.
+  - `repair-packets/` — canned recipes for common changes.
+- `justfile` expanded to expose all lanes + audit/install helpers.
+- `.config/nextest.toml` (mirrored at `backend/.config/nextest.toml`): default + ci + deep profiles.
+- `scripts/audit_unsafe.sh` and `scripts/audit_lanes.sh`: enforce ledger and lane consistency.
+
+---
+
+## [0.1.0] — 2026-04 production cut (pre-MSS)
+
+The initial pre-MSS production-ready release captured by `AUDIT_REPORT.md` and
+`LAUNCH_CHECKLIST.md`. Major capabilities at this version: invite-only signup,
+username/password auth (argon2id), httpOnly cookie + Bearer + API tokens with
+per-token rate limiting, posts/threads/rooms, DMs (with `members_only` NDA gate),
+Vault NDA tier with SHA-256 anchored signatures, GDPR self-export and self-delete,
+admin synthetic-account toggle, MCP server binary with 16 tools.
+
+[Unreleased]: https://github.com/bentaylor/signal-house/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/bentaylor/signal-house/releases/tag/v0.1.0

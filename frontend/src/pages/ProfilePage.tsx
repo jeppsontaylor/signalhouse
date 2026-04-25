@@ -1,20 +1,24 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/auth';
+import { Avatar } from '../components/Avatar';
+import { SyntheticBadge } from '../components/SyntheticBadge';
 import type { User } from '../types';
 
 export default function ProfilePage() {
   const { id } = useParams();
   const { user: me } = useAuth();
   const navigate = useNavigate();
-  const [user, setUser] = useState<User | null>(null);
   const [showFlag, setShowFlag] = useState(false);
   const [flagReason, setFlagReason] = useState('');
 
-  useEffect(() => {
-    if (id) api.getUser(id).then(u => setUser(u as User));
-  }, [id]);
+  const { data: user } = useQuery({
+    queryKey: ['profile', id],
+    queryFn: () => api.getUser(id!) as Promise<User>,
+    enabled: !!id
+  });
 
   const handleFlag = async () => {
     if (!id || !flagReason) return;
@@ -34,16 +38,13 @@ export default function ProfilePage() {
       <div className="page-content fade-in">
         <div style={{ maxWidth: 600 }}>
           <div className="glass" style={{ padding: 32 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 24 }}>
-              {user.avatar_url ? (
-                <img src={user.avatar_url} alt="" style={{ width: 72, height: 72, borderRadius: '50%', border: '2px solid var(--border)' }} />
-              ) : (
-                <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'var(--bg-hover)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, color: 'var(--text-dim)' }}>
-                  {user.display_name.charAt(0)}
-                </div>
-              )}
-              <div>
-                <h2 style={{ fontSize: 22, fontWeight: 600 }}>{user.display_name}</h2>
+            <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+              <Avatar url={user.avatar_url} size={80} />
+              <div style={{ flex: 1 }}>
+                <h2 style={{ fontSize: 22, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <span>{user.display_name}</span>
+                  <SyntheticBadge isSynthetic={user.is_synthetic} size="md" />
+                </h2>
                 <p style={{ color: 'var(--text-dim)', fontSize: 14 }}>
                   {[user.title, user.company].filter(Boolean).join(' · ')}
                 </p>
@@ -57,6 +58,22 @@ export default function ProfilePage() {
                 <p style={{ fontSize: 14, color: 'var(--text-dim)', lineHeight: 1.6 }}>{user.bio}</p>
               </div>
             )}
+
+            <div style={{ display: 'flex', gap: 24, padding: '16px 20px', background: 'var(--bg-sidebar)', borderRadius: 8, border: '1px solid var(--border)' }}>
+              <div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Reputation Score</div>
+                <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--text)' }}>
+                  {user.reputation_score}
+                </div>
+              </div>
+              <div style={{ width: 1, background: 'var(--border)' }} />
+              <div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Community Power</div>
+                <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--primary)' }}>
+                  {(user.reputation_score || 0) + 142} <span style={{ fontSize: 14, fontWeight: 400, color: 'var(--text-dim)' }}>yield</span>
+                </div>
+              </div>
+            </div>
 
             <div style={{ display: 'flex', gap: 8 }}>
               {me?.id !== user.id && (

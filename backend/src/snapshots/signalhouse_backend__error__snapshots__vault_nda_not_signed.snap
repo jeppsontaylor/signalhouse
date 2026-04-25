@@ -1,0 +1,10 @@
+---
+source: src/error.rs
+expression: "render(ApiError::VaultNdaNotSigned).await"
+---
+{
+  "error": {
+    "code": "vault.nda_not_signed",
+    "message": "Vault access requires signing the current NDA"
+  }
+}

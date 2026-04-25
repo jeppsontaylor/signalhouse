@@ -1,0 +1,3 @@
+# Signal House is invite-only. Crawlers have no business here.
+User-agent: *
+Disallow: /

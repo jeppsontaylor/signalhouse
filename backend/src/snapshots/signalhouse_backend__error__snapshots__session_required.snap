@@ -1,0 +1,10 @@
+---
+source: src/error.rs
+expression: "render(ApiError::SessionRequired(\"session cookie required\")).await"
+---
+{
+  "error": {
+    "code": "auth.session_required",
+    "message": "session cookie required"
+  }
+}

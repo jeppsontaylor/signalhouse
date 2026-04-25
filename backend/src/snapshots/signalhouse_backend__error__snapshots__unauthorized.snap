@@ -1,0 +1,10 @@
+---
+source: src/error.rs
+expression: "render(ApiError::Unauthorized(\"missing credentials\")).await"
+---
+{
+  "error": {
+    "code": "auth.unauthorized",
+    "message": "missing credentials"
+  }
+}

@@ -1,13 +1,16 @@
 import { useState } from 'react';
-import { useAuth } from '../context/AuthContext';
+import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../context/auth';
 import { api } from '../api/client';
 
 export default function SettingsPage() {
-  const { user, refreshUser } = useAuth();
+  const { user, refreshUser, logout } = useAuth();
+  const navigate = useNavigate();
   const [form, setForm] = useState({
     display_name: user?.display_name || '',
-    anonymous_name: (user as any)?.anonymous_name || '',
-    is_anonymous: (user as any)?.is_anonymous || false,
+    anonymous_name: user?.anonymous_name || '',
+    is_anonymous: user?.is_anonymous || false,
     title: user?.title || '',
     company: user?.company || '',
     city: user?.city || '',
@@ -107,8 +110,234 @@ export default function SettingsPage() {
               Save Changes
             </button>
           </div>
+
+          {/* ── Vault NDA status ────────────────────────────────────────────── */}
+          <VaultNdaPanel />
+
+          {/* ── Change password ─────────────────────────────────────────────── */}
+          <ChangePasswordPanel />
+
+          {/* ── Privacy / GDPR ──────────────────────────────────────────────── */}
+          <div className="glass" style={{ padding: 24, marginTop: 24 }}>
+            <h3 style={{ fontSize: 16, marginBottom: 6 }}>Your data</h3>
+            <p style={{ color: 'var(--text-dim)', fontSize: 13, marginBottom: 16, lineHeight: 1.6 }}>
+              Export a copy of everything we have on you, or permanently delete your account.
+              Deletion is immediate and cannot be undone — your posts, threads, DMs, flags,
+              and API tokens are all removed.
+            </p>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                className="btn btn-ghost btn-sm"
+                onClick={async () => {
+                  try {
+                    const data = await api.exportMyData();
+                    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `signalhouse-export-${new Date().toISOString().split('T')[0]}.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  } catch {
+                    alert('Export failed. Please try again.');
+                  }
+                }}
+              >
+                📦 Download my data (JSON)
+              </button>
+              <button
+                className="btn btn-ghost btn-sm"
+                style={{ color: 'var(--red)', borderColor: 'var(--red-soft)' }}
+                onClick={async () => {
+                  const first = confirm(
+                    'Permanently delete your account?\n\nThis cannot be undone. Every post, DM, and API token you own will be deleted.',
+                  );
+                  if (!first) return;
+                  const typed = prompt('Type DELETE to confirm:');
+                  if (typed !== 'DELETE') return;
+                  try {
+                    await api.deleteMyAccount();
+                    await logout();
+                    navigate('/');
+                  } catch (e: unknown) {
+                    const status = (e as { status?: number })?.status;
+                    if (status === 409) {
+                      alert('Stewards cannot self-delete. Hand off the steward role first.');
+                    } else {
+                      alert('Delete failed. Please try again.');
+                    }
+                  }
+                }}
+              >
+                🗑 Delete my account
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </>
+  );
+}
+
+/**
+ * Collapsible "Change password" panel. Lives here because it's self-contained and
+ * only used from SettingsPage. Calls PUT /auth/change-password which verifies the
+ * current password server-side, rotates the hash, and re-issues the cookie so the
+ * current tab doesn't have to re-login.
+ */
+function ChangePasswordPanel() {
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [pending, setPending] = useState(false);
+
+  const submit = async () => {
+    setMsg(null);
+    if (!current || !next) {
+      setMsg({ kind: 'err', text: 'Fill in all fields.' });
+      return;
+    }
+    if (next.length < 8) {
+      setMsg({ kind: 'err', text: 'New password must be at least 8 characters.' });
+      return;
+    }
+    if (next !== confirm) {
+      setMsg({ kind: 'err', text: 'New passwords do not match.' });
+      return;
+    }
+    setPending(true);
+    try {
+      await api.changePassword(current, next);
+      setCurrent('');
+      setNext('');
+      setConfirm('');
+      setMsg({ kind: 'ok', text: 'Password updated.' });
+    } catch (e: unknown) {
+      const status = (e as { status?: number })?.status;
+      if (status === 401) setMsg({ kind: 'err', text: 'Current password is wrong.' });
+      else if (status === 400) setMsg({ kind: 'err', text: 'New password did not meet policy.' });
+      else if (status === 403) setMsg({ kind: 'err', text: 'Password change requires a browser session (not an API token).' });
+      else setMsg({ kind: 'err', text: 'Change failed. Try again.' });
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <div className="glass" style={{ padding: 24, marginTop: 24 }}>
+      <h3 style={{ fontSize: 16, marginBottom: 6 }}>Password</h3>
+      <p style={{ color: 'var(--text-dim)', fontSize: 13, marginBottom: 16 }}>
+        Change your password. You&apos;ll stay signed in on this device.
+      </p>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 10, maxWidth: 420 }}>
+        <input
+          type="password"
+          placeholder="Current password"
+          autoComplete="current-password"
+          value={current}
+          onChange={e => setCurrent(e.target.value)}
+        />
+        <input
+          type="password"
+          placeholder="New password (min 8 chars)"
+          autoComplete="new-password"
+          value={next}
+          onChange={e => setNext(e.target.value)}
+          maxLength={128}
+        />
+        <input
+          type="password"
+          placeholder="Confirm new password"
+          autoComplete="new-password"
+          value={confirm}
+          onChange={e => setConfirm(e.target.value)}
+          maxLength={128}
+        />
+        <div>
+          <button className="btn btn-primary btn-sm" onClick={submit} disabled={pending}>
+            {pending ? 'Updating…' : 'Change password'}
+          </button>
+        </div>
+        {msg && (
+          <p
+            style={{
+              fontSize: 13,
+              color: msg.kind === 'ok' ? 'var(--green)' : 'var(--red)',
+              marginTop: 4,
+            }}
+            role={msg.kind === 'err' ? 'alert' : 'status'}
+          >
+            {msg.kind === 'ok' ? '✓ ' : ''}{msg.text}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Settings card surfacing the user's Vault NDA status. Non-signers get a prominent
+ * call-to-action; signers get their signed-on date plus a link to the printable
+ * document for their records.
+ */
+function VaultNdaPanel() {
+  const navigate = useNavigate();
+  const { data: status, isLoading } = useQuery({
+    queryKey: ['vault_nda_status'],
+    queryFn: () => api.vaultNdaStatus(),
+    staleTime: 60_000,
+  });
+  if (isLoading) return null;
+
+  if (status?.vault_access) {
+    const signedAt = status.signature && new Date(status.signature.signed_at);
+    return (
+      <div className="glass" style={{ padding: 20, marginTop: 24, borderLeft: '4px solid var(--green)' }}>
+        <h3 style={{ fontSize: 15, marginBottom: 6 }}>🔐 Vault NDA — Signed</h3>
+        <p style={{ color: 'var(--text-dim)', fontSize: 13, marginBottom: 12 }}>
+          You signed v{status.signature?.nda_version} on{' '}
+          <strong>{signedAt?.toLocaleString()}</strong>. Vault threads are visible to you;
+          threads you create can be marked Vault-only.
+        </p>
+        <a
+          href={api.vaultNdaMyDocumentUrl()}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn btn-ghost btn-sm"
+        >
+          📄 View / print my signed document
+        </a>
+      </div>
+    );
+  }
+
+  // Signed an old version — must re-sign — OR has never signed.
+  const needsUpgrade = !!status?.signed;
+  return (
+    <div
+      className="glass"
+      style={{
+        padding: 20,
+        marginTop: 24,
+        borderLeft: '4px solid var(--red)',
+        background: 'rgba(240, 96, 96, 0.04)',
+      }}
+    >
+      <h3 style={{ fontSize: 15, marginBottom: 6 }}>🔐 Vault NDA — {needsUpgrade ? 'Action Required' : 'Not Signed'}</h3>
+      <p style={{ color: 'var(--text-dim)', fontSize: 13, marginBottom: 12, lineHeight: 1.6 }}>
+        {needsUpgrade ? (
+          <>The Vault NDA text has been updated. Sign the current version to restore access to Vault threads.</>
+        ) : (
+          <>
+            Vault threads — the most confidential content in Signal House — are hidden from you.
+            Sign the Vault NDA to unlock them.
+          </>
+        )}
+      </p>
+      <button className="btn btn-primary btn-sm" onClick={() => navigate('/app/vault-nda')}>
+        {needsUpgrade ? 'Review and re-sign' : 'Read and sign the Vault NDA'}
+      </button>
+    </div>
   );
 }

@@ -1,0 +1,57 @@
+# sh-application — application-layer port traits.
+#
+# This crate is the SEAM between domain types (sh-domain) and concrete
+# adapters (sqlx, jwt, argon2, etc.). It defines:
+#
+#   * Port traits — what services need from the outside world (`UserRepo`,
+#     `ThreadRepo`, `Clock`, `IdGen`).
+#   * Use-case shells (Phase 6+) — pure async functions taking ports.
+#
+# Phase 5 ships the SCAFFOLD only: trait definitions and one minimal in-memory
+# fake per repo for testing. No handler in the API server uses these yet.
+# The seam exists so Phase 6 can adopt them incrementally without inventing
+# the trait shape under deadline pressure.
+#
+# Rules:
+#   * NO axum, NO sqlx, NO tokio runtime APIs (only async-trait + futures).
+#   * Adding a public trait method is a public-API change → @api-lead review.
+#   * Pure traits + value types + minimal fakes for `#[cfg(test)]`.
+
+[package]
+name = "sh-application"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Signal House application-layer port traits."
+publish = false
+
+[dependencies]
+sh-domain = { path = "../sh-domain" }
+async-trait = "0.1"
+# Used by the optional `fakes` module to construct deterministic UUIDs;
+# pulled in unconditionally because cargo features are additive.
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }
+
+[features]
+default = []
+# Expose the in-memory `fakes` module to downstream crates that want to
+# build integration tests without depending on a live Postgres. Off by
+# default so production builds don't drag the test types in.
+fakes = []
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+unused_must_use = "deny"
+
+[lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"

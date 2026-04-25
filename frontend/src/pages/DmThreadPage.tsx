@@ -1,41 +1,46 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
-import { useAuth } from '../context/AuthContext';
-import type { DirectMessage, User } from '../types';
+import { useAuth } from '../context/auth';
+import { AgentBadge } from '../components/AgentBadge';
 
 export default function DmThreadPage() {
   const { userId } = useParams();
   const { user: me } = useAuth();
   const navigate = useNavigate();
-  const [recipient, setRecipient] = useState<User | null>(null);
-  const [messages, setMessages] = useState<DirectMessage[]>([]);
+  const queryClient = useQueryClient();
   const [text, setText] = useState('');
-  const [error, setError] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!userId) return;
-    api.getUser(userId).then(u => setRecipient(u as User));
-    api.getMessages(userId)
-      .then(ms => setMessages(ms as DirectMessage[]))
-      .catch(() => setError('You don\'t have permission to message this person.'));
-  }, [userId]);
+  const { data: recipient } = useQuery({
+    queryKey: ['user', userId],
+    queryFn: () => api.getUser(userId!),
+    enabled: !!userId
+  });
+
+  const { data: messages = [], error } = useQuery({
+    queryKey: ['messages', userId],
+    queryFn: () => api.getMessages(userId!),
+    enabled: !!userId,
+    retry: false
+  });
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const handleSend = async () => {
-    if (!userId || !text.trim()) return;
-    try {
-      await api.sendMessage(userId, text);
+  const sendMutation = useMutation({
+    mutationFn: (content: string) => api.sendMessage(userId!, content),
+    onSuccess: () => {
       setText('');
-      const ms = await api.getMessages(userId) as DirectMessage[];
-      setMessages(ms);
-    } catch {
-      setError('Failed to send. You may not have permission.');
+      queryClient.invalidateQueries({ queryKey: ['messages', userId] });
     }
+  });
+
+  const handleSend = () => {
+    if (!userId || !text.trim()) return;
+    sendMutation.mutate(text);
   };
 
   return (
@@ -49,14 +54,23 @@ export default function DmThreadPage() {
         <div style={{ flex: 1, maxWidth: 600, width: '100%', overflow: 'auto' }}>
           {error ? (
             <div className="glass" style={{ padding: 24, textAlign: 'center' }}>
-              <p style={{ color: 'var(--red)' }}>{error}</p>
+              <p style={{ color: 'var(--red)' }}>You don't have permission to message this person.</p>
             </div>
           ) : (
             <div style={{ padding: '16px 0' }}>
               {messages.map(m => (
-                <div key={m.id}
-                  className={`dm-bubble ${m.sender_id === me?.id ? 'dm-sent' : 'dm-received'}`}>
-                  {m.content}
+                <div key={m.id} style={{ display: 'flex', flexDirection: 'column', alignItems: m.sender_id === me?.id ? 'flex-end' : 'flex-start' }}>
+                  <div
+                    className={`dm-bubble ${m.sender_id === me?.id ? 'dm-sent' : 'dm-received'}`}
+                    style={m.posted_via_token_id ? { borderLeft: '2px solid rgba(245, 158, 11, 0.5)' } : undefined}
+                  >
+                    {m.content}
+                  </div>
+                  {m.posted_via_token_id && (
+                    <div style={{ marginBottom: 8, marginTop: -4 }}>
+                      <AgentBadge tokenId={m.posted_via_token_id} />
+                    </div>
+                  )}
                 </div>
               ))}
               <div ref={endRef} />

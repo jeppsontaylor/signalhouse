@@ -1,0 +1,75 @@
+# unsafe-ledger.toml — every `unsafe` block in source, audited and rationalized.
+#
+# CI scans `backend/src/**/*.rs` for `unsafe ` blocks and fails if any are not
+# present in this ledger. To add unsafe code:
+#   1. Open a PR with the unsafe block AND the ledger entry.
+#   2. The PR requires @security-lead approval (see agent/owner-map.json).
+#   3. The entry must justify why safe code can't accomplish the same thing.
+#
+# String matching is path + a stable identifier (function name OR a code
+# fingerprint). When the line moves, update `function` not the line number.
+
+schema_version = 1
+
+[[entries]]
+file = "backend/src/cleanup.rs"
+function = "set_env_for_test"
+# Broad fingerprint — substring-matches every test-only env mutation across
+# the codebase (cleanup.rs, ratelimit.rs tests, future test modules).
+fingerprint = "unsafe { std::env::set_var("
+reason = """
+Rust 2024 edition makes std::env::set_var unsafe because it can race with
+threads reading the environment. We use it only inside #[cfg(test)] paths
+to seed test-specific config (cleanup retention windows, TRUST_FORWARDED_FOR
+in ratelimit tests). Production code paths read env at startup only and
+never call set_var.
+
+Locations covered by this entry:
+  * backend/src/cleanup.rs::set_env_for_test
+  * backend/src/ratelimit.rs::tests::client_ip_uses_first_xff_when_trusted
+  * backend/src/ratelimit.rs::tests::client_ip_falls_back_for_garbage_xff
+  * backend/src/ratelimit.rs::tests::client_ip_falls_back_when_xff_absent
+"""
+audited_by = "@security-lead"
+audited_at = "2026-04-24"
+review_again_when = "Rust offers a safe scoped-env API, OR if this call moves out of cfg(test)."
+
+[[entries]]
+file = "backend/src/cleanup.rs"
+function = "set_env_for_test"
+# Broad fingerprint — see set_var entry above.
+fingerprint = "unsafe { std::env::remove_var("
+reason = """
+Companion to the set_var call above — restores env after the test. Same
+justification: gated by #[cfg(test)], cannot race because tests own the
+process for the duration.
+
+Locations covered by this entry:
+  * backend/src/cleanup.rs::set_env_for_test
+  * backend/src/ratelimit.rs::tests (multiple — restoring TRUST_FORWARDED_FOR)
+"""
+audited_by = "@security-lead"
+audited_at = "2026-04-24"
+review_again_when = "Same as set_var entry."
+
+# ─── enforcement ──────────────────────────────────────────────────────────────
+# `xtask audit-unsafe` walks `backend/src/**/*.rs`, extracts every `unsafe `
+# occurrence, and matches against `entries[].fingerprint`. CSP-style: any
+# unsafe NOT in this ledger fails CI with the offending file + line and a
+# pointer to this file.
+#
+# Note: `unsafe-inline` inside a CSP HeaderValue string is NOT a Rust unsafe
+# block — the audit script ignores quoted occurrences and `//` comments.
+[enforcement]
+ci_required = true
+fail_message_template = """
+Unsafe block at {file}:{line} is not declared in agent/unsafe-ledger.toml.
+Add an entry (with @security-lead approval) or remove the unsafe block.
+"""
+ignore_patterns = [
+    # CSP header strings legitimately contain the literal text 'unsafe-inline'.
+    "HeaderValue::from_static(.*unsafe-inline",
+    # Doc comments and regular comments.
+    "^\\s*//",
+    "^\\s*///",
+]

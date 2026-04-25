@@ -1,0 +1,83 @@
+# Dependabot — automated dependency updates.
+# Docs: https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+#
+# Strategy:
+#   * Weekly cadence (Mondays) so PR review batches don't spread across the week.
+#   * Group minor + patch bumps per ecosystem to avoid PR fatigue. Major
+#     bumps still come as their own PR so the diff is reviewable.
+#   * Security advisories always file individually regardless of grouping.
+#   * @bentaylor on every PR; CODEOWNERS routing handles deeper review.
+
+version: 2
+updates:
+  # ─── Rust workspace (cargo) ─────────────────────────────────────────────────
+  - package-ecosystem: cargo
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Denver
+    open-pull-requests-limit: 5
+    reviewers:
+      - bentaylor
+    commit-message:
+      prefix: chore(deps)
+      include: scope
+    groups:
+      cargo-minor-and-patch:
+        applies-to: version-updates
+        update-types:
+          - minor
+          - patch
+        # Hold sqlx + axum for explicit review — both have load-bearing API surface.
+        exclude-patterns:
+          - sqlx
+          - sqlx-*
+          - axum
+          - axum-*
+
+  # ─── Frontend (npm) ─────────────────────────────────────────────────────────
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Denver
+    open-pull-requests-limit: 5
+    reviewers:
+      - bentaylor
+    commit-message:
+      prefix: chore(deps)
+      include: scope
+    groups:
+      npm-minor-and-patch:
+        applies-to: version-updates
+        update-types:
+          - minor
+          - patch
+        # Hold React + Vite + Vitest majors for explicit review.
+        exclude-patterns:
+          - react
+          - react-*
+          - vite
+          - vitest
+          - "@vitejs/*"
+
+  # ─── GitHub Actions (workflow runners) ──────────────────────────────────────
+  # Pinned-by-SHA action upgrades land here. Always reviewable since the
+  # diff includes the new SHA + the version comment.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Denver
+    open-pull-requests-limit: 3
+    reviewers:
+      - bentaylor
+    commit-message:
+      prefix: chore(ci)
+      include: scope

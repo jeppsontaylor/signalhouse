@@ -1,0 +1,94 @@
+# cargo-deny configuration for Signal House.
+#
+# Run: `cargo deny check` (from `backend/`).
+# Lane: `just security`.
+# Owner: @security-lead (see agent/owner-map.json).
+#
+# Why this exists:
+#   * Block known-vulnerable transitive deps (advisories).
+#   * Pin license policy so we don't accidentally pull GPL/AGPL.
+#   * Detect duplicate versions of the same crate (slow builds, big binaries).
+#   * Restrict crate sources to crates.io (no surprise git deps).
+#
+# Docs: https://embarkstudios.github.io/cargo-deny/
+
+# ─── advisories ───────────────────────────────────────────────────────────────
+[advisories]
+db-path = "~/.cargo/advisory-db"
+db-urls = ["https://github.com/rustsec/advisory-db"]
+# Yanked crates are deny by default — they were unpublished for a reason.
+yanked = "deny"
+# When ignoring a CVE, document why and when the ignore expires.
+# Format: { id = "RUSTSEC-XXXX-NNNN", reason = "...", expiration = "YYYY-MM-DD" }
+ignore = []
+
+# ─── licenses ─────────────────────────────────────────────────────────────────
+[licenses]
+# Confidence threshold for SPDX license detection. 0.93 is the cargo-deny default.
+confidence-threshold = 0.93
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "Zlib",
+    "MPL-2.0",                    # weak copyleft, file-level — acceptable
+    "CC0-1.0",
+    "0BSD",
+    "BSL-1.0",
+]
+# Crates with these licenses fail the build.
+# Anything not listed in `allow` is implicitly denied.
+
+# Per-crate license exceptions: clearly justified, time-bounded.
+exceptions = [
+    # Example template (commented):
+    # { allow = ["WTFPL"], crate = "some-crate", reason = "single utility used in tests only" },
+]
+
+# ─── bans ─────────────────────────────────────────────────────────────────────
+[bans]
+multiple-versions = "warn"
+# Treat wildcard deps as errors — they're a footgun (semver lottery).
+wildcards = "deny"
+# Highlight crates listed below as denied.
+deny = [
+    # Pure security/maintenance bans:
+    { name = "openssl-sys", reason = "We rely on rustls. Pulling openssl risks linking errors and an extra C toolchain dep." },
+    { name = "openssl",     reason = "Same as openssl-sys." },
+    { name = "git2",        reason = "Heavy native libgit2 dep, not needed for runtime." },
+    # `time` < 0.3 has known soundness issues; chrono is our standard.
+    { name = "time", version = "<0.3", reason = "Known soundness issues; use time >= 0.3 or chrono." },
+]
+# Crates we explicitly allow even if they're transitive deps of denied crates.
+allow = []
+# Skip multiple-version warnings for these — typically widely-duped utility crates.
+skip = [
+    { name = "syn" },
+    { name = "windows-sys" },
+    { name = "windows-targets" },
+    { name = "hashbrown" },
+    { name = "bitflags" },
+    { name = "regex-syntax" },
+    { name = "redox_syscall" },
+    { name = "miniz_oxide" },
+]
+# Tree-skip prunes a whole subtree from the duplicate-version analysis.
+skip-tree = []
+
+# ─── sources ──────────────────────────────────────────────────────────────────
+[sources]
+# Disallow any crate from a registry we don't know about.
+unknown-registry = "deny"
+# Disallow crates pulled directly from git (always go through crates.io).
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
+
+# When we DO need a git dep (rare), we add it here with a justification:
+# [sources.allow-org]
+# github = ["our-org-name"]

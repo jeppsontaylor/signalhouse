@@ -1,8 +1,23 @@
 use sqlx::PgPool;
-use tracing::info;
+use tracing::{info, warn};
+use uuid::Uuid;
 
+/// Password used for every seeded account. Documented in README_DEPLOY so developers know
+/// how to log in as jepson001/amara002/... locally. Never reachable in production because
+/// the whole seed is gated behind SEED_ENABLED=1.
+const DEV_SEED_PASSWORD: &str = "dev-password-123";
+
+/// Seed the database with deterministic test data.
+///
+/// **Gated** behind `SEED_ENABLED=1` so production deployments start from an empty DB.
+/// Skips entirely if any users already exist.
 pub async fn seed_database(pool: &PgPool) {
-    // Check if already seeded
+    let enabled = std::env::var("SEED_ENABLED").unwrap_or_else(|_| "0".to_string());
+    if enabled != "1" && !enabled.eq_ignore_ascii_case("true") {
+        info!("Seed disabled (set SEED_ENABLED=1 to enable).");
+        return;
+    }
+
     let count = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM users")
         .fetch_one(pool)
         .await
@@ -13,252 +28,208 @@ pub async fn seed_database(pool: &PgPool) {
         return;
     }
 
-    info!("Seeding database with test data...");
+    warn!(
+        "SEED_ENABLED=1 — creating 1054 fixture users with dev password '{}'. \
+         NEVER enable this in production.",
+        DEV_SEED_PASSWORD
+    );
 
-    // ── Users ──────────────────────────────────────
-    // User 1: Founder (steward)
-    let u1 = sqlx::query_scalar::<_, uuid::Uuid>(
-        r#"INSERT INTO users (linkedin_id, linkedin_url, full_name, display_name, title, company, city, bio, role, status, nda_signed_at, max_invites)
-           VALUES ('jepson001', 'https://linkedin.com/in/jepsontaylor', 'Jepson Taylor', 'Jepson Taylor', 'Founder', 'Signal House', 'Austin, TX', 'Building the room where the hardest conversations happen.', 'steward', 'active', NOW(), 100)
+    info!("Seeding database with test data... Generating 1050 ghost users...");
+
+    // Every seeded user shares the same hashed dev password. Hashing argon2 1050 times
+    // would take minutes; we hash once and reuse. Tests and local dev rely on this
+    // shared credential.
+    let password_hash =
+        crate::password::hash_password(DEV_SEED_PASSWORD).expect("dev password must hash");
+
+    // ── REAL USERS ───────────────────────────────────────────────────────────
+    let u1 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO users (linkedin_id, linkedin_url, full_name, display_name, title, company, city, bio, role, status, nda_signed_at, max_invites, is_synthetic, password_hash)
+           VALUES ('jepson001', 'https://linkedin.com/in/jepsontaylor', 'Jepson Taylor', 'Jepson Taylor', 'Founder', 'Signal House', 'Austin, TX', 'Building the room where the hardest conversations happen.', 'steward', 'active', NOW(), 10000, false, $1)
            RETURNING id"#
+    ).bind(&password_hash).fetch_one(pool).await.unwrap();
+
+    let u2 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO users (linkedin_id, linkedin_url, full_name, display_name, title, company, city, bio, role, status, nda_signed_at, invited_by, avatar_url, max_invites, is_synthetic, password_hash)
+           VALUES ('amara002', 'https://linkedin.com/in/amarachen', 'Dr. Amara Chen', 'Dr. Amara Chen', 'Chief AI Officer', 'Anthropic', 'San Francisco, CA', 'Researching alignment and capability.', 'member', 'active', NOW(), $1, 'https://i.pravatar.cc/150?u=amara', 999, false, $2)
+           RETURNING id"#
+    ).bind(u1).bind(&password_hash).fetch_one(pool).await.unwrap();
+
+    let u3 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO users (linkedin_id, linkedin_url, full_name, display_name, title, company, city, bio, role, status, nda_signed_at, invited_by, avatar_url, is_synthetic, password_hash)
+           VALUES ('marcus003', 'https://linkedin.com/in/marcuswebb', 'Marcus Webb', 'Marcus Webb', 'VP Engineering', 'Scale AI', 'New York, NY', 'Scaling data pipelines for the next generation of models.', 'member', 'active', NOW(), $1, 'https://i.pravatar.cc/150?u=marcus', false, $2)
+           RETURNING id"#
+    ).bind(u1).bind(&password_hash).fetch_one(pool).await.unwrap();
+
+    let u4 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO users (linkedin_id, linkedin_url, full_name, display_name, title, company, city, bio, role, status, nda_signed_at, invited_by, avatar_url, is_synthetic, password_hash)
+           VALUES ('james009', 'https://linkedin.com/in/jamesobrien', 'James OBrien', 'James OBrien', 'Product Designer', 'Figma', 'London, UK', 'Designing for trust.', 'member', 'active', NOW(), $1, 'https://i.pravatar.cc/150?u=james', false, $2)
+           RETURNING id"#
+    ).bind(u1).bind(&password_hash).fetch_one(pool).await.unwrap();
+
+    // ── SYNTHETIC GHOSTS (batched) ────────────────────────────────────────────
+    // Build three parallel arrays and unnest them in a single INSERT. ~1 round trip total.
+    let n = 1050usize;
+    let mut linkedin_ids = Vec::with_capacity(n);
+    let mut display_names = Vec::with_capacity(n);
+    let mut avatars = Vec::with_capacity(n);
+    for i in 1..=n {
+        linkedin_ids.push(format!("ghost_{}", i));
+        display_names.push(format!("Ghost_{}", i));
+        avatars.push(format!("https://i.pravatar.cc/150?u={}", i));
+    }
+
+    let synthetic_users: Vec<Uuid> = sqlx::query_scalar(
+        r#"
+        INSERT INTO users (linkedin_id, linkedin_url, full_name, display_name, title, company, bio, role, status, nda_signed_at, max_invites, is_synthetic, avatar_url, password_hash)
+        SELECT li, 'https://linkedin.com/in/ghost', dn, dn, 'Software Engineer', 'Ghost Org', 'Synthetic ghost generating data.', 'member', 'active', NOW(), 1, true, av, $4
+        FROM UNNEST($1::TEXT[], $2::TEXT[], $3::TEXT[]) AS t(li, dn, av)
+        RETURNING id
+        "#,
+    )
+    .bind(&linkedin_ids)
+    .bind(&display_names)
+    .bind(&avatars)
+    .bind(&password_hash)
+    .fetch_all(pool)
+    .await
+    .expect("failed to bulk insert synthetic users");
+
+    // ── ROOMS ──────────────────────────────────────────
+    let room_frontier = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO rooms (name, slug, description, icon, sort_order) VALUES ('Frontier Models', 'frontier-models', 'Capabilities, scaling laws, and post-training architectures.', '🧠', 1) RETURNING id"#
     ).fetch_one(pool).await.unwrap();
 
-    // User 2
-    let u2 = sqlx::query_scalar::<_, uuid::Uuid>(
-        r#"INSERT INTO users (linkedin_id, linkedin_url, full_name, display_name, title, company, city, bio, role, status, nda_signed_at, invited_by, avatar_url)
-           VALUES ('amara002', 'https://linkedin.com/in/amarachen', 'Dr. Amara Chen', 'Dr. Amara Chen', 'Chief AI Officer', 'Anthropic', 'San Francisco, CA', 'Researching alignment and capability. Previously DeepMind.', 'member', 'active', NOW(), $1, 'https://i.pravatar.cc/150?u=amara')
-           RETURNING id"#
-    ).bind(u1).fetch_one(pool).await.unwrap();
-
-    // User 3
-    let u3 = sqlx::query_scalar::<_, uuid::Uuid>(
-        r#"INSERT INTO users (linkedin_id, linkedin_url, full_name, display_name, title, company, city, bio, role, status, nda_signed_at, invited_by, avatar_url)
-           VALUES ('marcus003', 'https://linkedin.com/in/marcuswebb', 'Marcus Webb', 'Marcus Webb', 'VP Engineering', 'Scale AI', 'New York, NY', 'Scaling data pipelines for the next generation of models.', 'member', 'active', NOW(), $1, 'https://i.pravatar.cc/150?u=marcus')
-           RETURNING id"#
-    ).bind(u1).fetch_one(pool).await.unwrap();
-
-    // User 4
-    let u4 = sqlx::query_scalar::<_, uuid::Uuid>(
-        r#"INSERT INTO users (linkedin_id, linkedin_url, full_name, display_name, title, company, city, bio, role, status, nda_signed_at, invited_by, avatar_url)
-           VALUES ('lena004', 'https://linkedin.com/in/lenavasquez', 'Lena Vasquez', 'Lena Vasquez', 'Head of AI Safety', 'Google DeepMind', 'London, UK', 'Red-teaming models and building safety evaluations.', 'member', 'active', NOW(), $1, 'https://i.pravatar.cc/150?u=lena')
-           RETURNING id"#
-    ).bind(u1).fetch_one(pool).await.unwrap();
-
-    // User 5 (anonymous)
-    let u5 = sqlx::query_scalar::<_, uuid::Uuid>(
-        r#"INSERT INTO users (linkedin_id, linkedin_url, full_name, display_name, anonymous_name, is_anonymous, title, company, city, bio, role, status, nda_signed_at, invited_by, avatar_url)
-           VALUES ('raj005', 'https://linkedin.com/in/rajpatel', 'Raj Patel', 'Raj Patel', 'ghost_architect', true, 'Sr. ML Engineer', 'OpenAI', 'San Francisco, CA', 'Building agent infrastructure. Speaking candidly under alias.', 'member', 'active', NOW(), $1, 'https://i.pravatar.cc/150?u=raj')
-           RETURNING id"#
-    ).bind(u2).fetch_one(pool).await.unwrap();
-
-    // User 6
-    let u6 = sqlx::query_scalar::<_, uuid::Uuid>(
-        r#"INSERT INTO users (linkedin_id, linkedin_url, full_name, display_name, title, company, city, bio, role, status, nda_signed_at, invited_by, avatar_url)
-           VALUES ('sophia006', 'https://linkedin.com/in/sophiakim', 'Sophia Kim', 'Sophia Kim', 'Product Lead, AI', 'Stripe', 'Seattle, WA', 'Shipping AI-powered fraud detection at scale.', 'member', 'active', NOW(), $1, 'https://i.pravatar.cc/150?u=sophia')
-           RETURNING id"#
-    ).bind(u2).fetch_one(pool).await.unwrap();
-
-    // User 7 (psychology / shaper)
-    let u7 = sqlx::query_scalar::<_, uuid::Uuid>(
-        r#"INSERT INTO users (linkedin_id, linkedin_url, full_name, display_name, title, company, city, bio, role, status, nda_signed_at, invited_by, avatar_url)
-           VALUES ('elise007', 'https://linkedin.com/in/elisemoreau', 'Dr. Elise Moreau', 'Dr. Elise Moreau', 'Cognitive Psychologist', 'Stanford University', 'Palo Alto, CA', 'Studying how humans form trust with AI systems.', 'member', 'active', NOW(), $1, 'https://i.pravatar.cc/150?u=elise')
-           RETURNING id"#
-    ).bind(u1).fetch_one(pool).await.unwrap();
-
-    // User 8 (author)
-    let u8 = sqlx::query_scalar::<_, uuid::Uuid>(
-        r#"INSERT INTO users (linkedin_id, linkedin_url, full_name, display_name, title, company, city, bio, role, status, nda_signed_at, invited_by, avatar_url)
-           VALUES ('david008', 'https://linkedin.com/in/davidnakamura', 'David Nakamura', 'David Nakamura', 'Author & Sensemaker', 'Independent', 'Portland, OR', 'Writing about consciousness, AI, and what makes us human.', 'member', 'active', NOW(), $1, 'https://i.pravatar.cc/150?u=david')
-           RETURNING id"#
-    ).bind(u7).fetch_one(pool).await.unwrap();
-
-    // User 9 (CTO)
-    let u9 = sqlx::query_scalar::<_, uuid::Uuid>(
-        r#"INSERT INTO users (linkedin_id, linkedin_url, full_name, display_name, title, company, city, bio, role, status, nda_signed_at, invited_by, avatar_url)
-           VALUES ('james009', 'https://linkedin.com/in/jamesobrien', 'James O''Brien', 'James O''Brien', 'CTO', 'Nexus AI (Series B)', 'Austin, TX', 'Building autonomous coding agents. 3rd startup.', 'member', 'active', NOW(), $1, 'https://i.pravatar.cc/150?u=james')
-           RETURNING id"#
-    ).bind(u1).fetch_one(pool).await.unwrap();
-
-    // User 10 (security)
-    let u10 = sqlx::query_scalar::<_, uuid::Uuid>(
-        r#"INSERT INTO users (linkedin_id, linkedin_url, full_name, display_name, title, company, city, bio, role, status, nda_signed_at, invited_by, avatar_url)
-           VALUES ('chen010', 'https://linkedin.com/in/chenwei', 'Chen Wei', 'Chen Wei', 'AI Security Lead', 'Meta AI', 'Menlo Park, CA', 'Adversarial ML, prompt injection defenses, model security.', 'member', 'active', NOW(), $1, 'https://i.pravatar.cc/150?u=chen')
-           RETURNING id"#
-    ).bind(u4).fetch_one(pool).await.unwrap();
-
-    // User 11 (talent)
-    let u11 = sqlx::query_scalar::<_, uuid::Uuid>(
-        r#"INSERT INTO users (linkedin_id, linkedin_url, full_name, display_name, title, company, city, bio, role, status, nda_signed_at, invited_by, avatar_url)
-           VALUES ('aisha011', 'https://linkedin.com/in/aishamohammed', 'Aisha Mohammed', 'Aisha Mohammed', 'Head of Talent', 'Cohere', 'Toronto, CA', 'Building AI teams that ship. Previously Google Brain recruiting.', 'member', 'active', NOW(), $1, 'https://i.pravatar.cc/150?u=aisha')
-           RETURNING id"#
-    ).bind(u3).fetch_one(pool).await.unwrap();
-
-    // User 12 (design)
-    let u12 = sqlx::query_scalar::<_, uuid::Uuid>(
-        r#"INSERT INTO users (linkedin_id, linkedin_url, full_name, display_name, title, company, city, bio, role, status, nda_signed_at, invited_by, avatar_url)
-           VALUES ('elena012', 'https://linkedin.com/in/elenarossi', 'Elena Rossi', 'Elena Rossi', 'Design Director, AI', 'Figma', 'San Francisco, CA', 'Designing AI-native creation tools. Obsessed with latency.', 'member', 'active', NOW(), $1, 'https://i.pravatar.cc/150?u=elena')
-           RETURNING id"#
-    ).bind(u6).fetch_one(pool).await.unwrap();
-
-    // User 13 (enterprise)
-    let u13 = sqlx::query_scalar::<_, uuid::Uuid>(
-        r#"INSERT INTO users (linkedin_id, linkedin_url, full_name, display_name, title, company, city, bio, role, status, nda_signed_at, invited_by, avatar_url)
-           VALUES ('sarah013', 'https://linkedin.com/in/sarahlin', 'Sarah Lin', 'Sarah Lin', 'Enterprise AI Lead', 'Microsoft', 'Redmond, WA', 'Deploying Copilot across Fortune 500. Lessons learned the hard way.', 'member', 'active', NOW(), $1, 'https://i.pravatar.cc/150?u=sarah')
-           RETURNING id"#
-    ).bind(u3).fetch_one(pool).await.unwrap();
-
-    // User 14 — BAD ACTOR (will be flagged)
-    let u14 = sqlx::query_scalar::<_, uuid::Uuid>(
-        r#"INSERT INTO users (linkedin_id, linkedin_url, full_name, display_name, title, company, city, bio, role, status, nda_signed_at, invited_by, avatar_url)
-           VALUES ('bad014', 'https://linkedin.com/in/chaddington', 'Chad Dington', 'Chad Dington', 'AI Consultant', 'ShillCorp', 'Miami, FL', 'Helping companies leverage AI synergies for maximum ROI disruption.', 'member', 'active', NOW(), $1, 'https://i.pravatar.cc/150?u=chad')
-           RETURNING id"#
-    ).bind(u9).fetch_one(pool).await.unwrap();
-
-    // User 15 (researcher)
-    let _u15 = sqlx::query_scalar::<_, uuid::Uuid>(
-        r#"INSERT INTO users (linkedin_id, linkedin_url, full_name, display_name, title, company, city, bio, role, status, nda_signed_at, invited_by, avatar_url)
-           VALUES ('yuki015', 'https://linkedin.com/in/yukitanaka', 'Yuki Tanaka', 'Yuki Tanaka', 'Research Scientist', 'RIKEN', 'Tokyo, Japan', 'Neuroscience-inspired architectures for better reasoning.', 'member', 'active', NOW(), $1, 'https://i.pravatar.cc/150?u=yuki')
-           RETURNING id"#
-    ).bind(u2).fetch_one(pool).await.unwrap();
-
-    // ── Rooms ──────────────────────────────────────
-    let r1 = sqlx::query_scalar::<_, uuid::Uuid>(
-        "INSERT INTO rooms (name, slug, description, icon, sort_order) VALUES ('Frontier Models', 'frontier-models', 'LLMs, multimodal models, architectures, scaling laws.', '🧠', 1) RETURNING id"
+    let room_agents = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO rooms (name, slug, description, icon, sort_order) VALUES ('Agents & Systems', 'agents-systems', 'Multi-agent orchestration and autonomy.', '🤖', 2) RETURNING id"#
     ).fetch_one(pool).await.unwrap();
 
-    let r2 = sqlx::query_scalar::<_, uuid::Uuid>(
-        "INSERT INTO rooms (name, slug, description, icon, sort_order) VALUES ('Agents & Systems', 'agents-systems', 'Multi-agent orchestration, tool use, autonomous workflows.', '🤖', 2) RETURNING id"
+    let room_meta = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO rooms (name, slug, description, icon, sort_order) VALUES ('House Meta', 'house-meta', 'Product backlog, platform governance, and UX discussions.', '🏛️', 3) RETURNING id"#
     ).fetch_one(pool).await.unwrap();
 
-    let r3 = sqlx::query_scalar::<_, uuid::Uuid>(
-        "INSERT INTO rooms (name, slug, description, icon, sort_order) VALUES ('AI Security', 'ai-security', 'Red teaming, prompt injection, model safety, adversarial ML.', '🔒', 3) RETURNING id"
+    let room_general = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO rooms (name, slug, description, icon, sort_order) VALUES ('General', 'general', 'Catch-all group. Discuss anything.', '🌍', 4) RETURNING id"#
     ).fetch_one(pool).await.unwrap();
 
-    let r4 = sqlx::query_scalar::<_, uuid::Uuid>(
-        "INSERT INTO rooms (name, slug, description, icon, sort_order) VALUES ('Product & UX', 'product-ux', 'Shipping AI products, design patterns, user research.', '🎨', 4) RETURNING id"
-    ).fetch_one(pool).await.unwrap();
+    // ── PROFOUND THREADS ───────────────────────────
+    let t1 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'The illusion of reasoning: Why recurrent self-attention won''t solve systemic logic jumps', 54) RETURNING id"#
+    ).bind(room_frontier).bind(u2).fetch_one(pool).await.unwrap();
 
-    let r5 = sqlx::query_scalar::<_, uuid::Uuid>(
-        "INSERT INTO rooms (name, slug, description, icon, sort_order) VALUES ('Enterprise AI', 'enterprise-ai', 'Deploying AI at scale in organizations. War stories welcome.', '🏢', 5) RETURNING id"
-    ).fetch_one(pool).await.unwrap();
+    sqlx::query(
+        r#"INSERT INTO posts (thread_id, author_id, content, upvote_count)
+           VALUES ($1, $2, 'We are hitting a plateau in zero-shot logical adherence. While chain-of-thought bridges the inferential gap across tokens, the foundational autoregressive objective mathematically guarantees an eventual hallucinated path-collapse over long horizons (O(N^2) attention dilution). Has anyone had success dynamically penalizing perplexity gradients during inference? Everyone seems to just push the context window larger instead of solving the decay.', 150)"#
+    ).bind(t1).bind(u2).execute(pool).await.unwrap();
 
-    let r6 = sqlx::query_scalar::<_, uuid::Uuid>(
-        "INSERT INTO rooms (name, slug, description, icon, sort_order) VALUES ('Psychology & Cognition', 'psychology', 'How humans think, decide, and relate to AI systems.', '🧪', 6) RETURNING id"
-    ).fetch_one(pool).await.unwrap();
+    let t2 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'Stop building wrappers. True agency requires a dedicated state-machine orchestration layer.', 112) RETURNING id"#
+    ).bind(room_agents).bind(u3).fetch_one(pool).await.unwrap();
 
-    let r7 = sqlx::query_scalar::<_, uuid::Uuid>(
-        "INSERT INTO rooms (name, slug, description, icon, sort_order) VALUES ('Books & Ideas', 'books-ideas', 'What are you reading? What shaped your thinking?', '📚', 7) RETURNING id"
-    ).fetch_one(pool).await.unwrap();
+    sqlx::query(
+        r#"INSERT INTO posts (thread_id, author_id, content, upvote_count)
+           VALUES ($1, $2, 'Most of the YC batch right now is simply chaining LLM outputs and calling it an "Agent". That''s just a DAG. A true autonomous pipeline needs a resilient state-machine embedded underneath, treating the model merely as an untrusted non-deterministic function. You need checkpointing, rollback, and deterministic guardrails. If you aren''t writing state to disk between steps, you don''t have an agent, you have a stochastic script.', 350)"#
+    ).bind(t2).bind(u3).execute(pool).await.unwrap();
 
-    let r8 = sqlx::query_scalar::<_, uuid::Uuid>(
-        "INSERT INTO rooms (name, slug, description, icon, sort_order) VALUES ('Inner Game', 'inner-game', 'Leadership, focus, energy, relationships, staying human.', '🎯', 8) RETURNING id"
-    ).fetch_one(pool).await.unwrap();
+    let t3 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'RLHF is a local minima for alignment (and safety)', 205) RETURNING id"#
+    ).bind(room_frontier).bind(u2).fetch_one(pool).await.unwrap();
 
-    // ── Threads & Posts ────────────────────────────
+    sqlx::query(
+        r#"INSERT INTO posts (thread_id, author_id, content, upvote_count)
+           VALUES ($1, $2, 'RLHF functionally acts as a regularization term that forces models to output sycophantic, hedged responses rather than true safety constraint adherence. We are essentially lobotomizing capability to appease a reward model trained by underpaid crowdsourced workers. If we don''t move to representation engineering or constitutional adversarial training native to the loss function, the alignment tax will break the intelligence ceiling.', 892)"#
+    ).bind(t3).bind(synthetic_users[99]).execute(pool).await.unwrap();
 
-    // Thread 1: Frontier Models
-    let t1 = sqlx::query_scalar::<_, uuid::Uuid>(
-        "INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'Is anyone actually shipping multi-agent orchestration to production?', 4) RETURNING id"
-    ).bind(r1).bind(u5).fetch_one(pool).await.unwrap();
+    let t4 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'The economics of 1M context windows fundamentally kills RAG startups', 87) RETURNING id"#
+    ).bind(room_agents).bind(synthetic_users[23]).fetch_one(pool).await.unwrap();
 
-    sqlx::query("INSERT INTO posts (thread_id, author_id, content) VALUES ($1, $2, $3)")
-        .bind(t1).bind(u5).bind("We've been experimenting with multi-agent setups for code generation — one agent plans, one writes, one reviews. Works great in demos, but production reliability is terrible. Failure modes are unpredictable. Anyone actually shipping this pattern?")
-        .execute(pool).await.ok();
-    sqlx::query("INSERT INTO posts (thread_id, author_id, content) VALUES ($1, $2, $3)")
-        .bind(t1).bind(u9).bind("We tried this at Nexus. Rolled it back after 72 hours. The review agent kept getting confused by the planning agent's context window. Ended up with a single agent + structured output. Much more reliable.")
-        .execute(pool).await.ok();
-    sqlx::query("INSERT INTO posts (thread_id, author_id, content) VALUES ($1, $2, $3)")
-        .bind(t1).bind(u2).bind("The key insight we found: multi-agent works when agents have very narrow, well-defined roles and share state through a structured artifact (not conversation). Think assembly line, not committee.")
-        .execute(pool).await.ok();
-    sqlx::query("INSERT INTO posts (thread_id, author_id, content) VALUES ($1, $2, $3)")
-        .bind(t1).bind(u6).bind("From a product perspective, the latency hit is what kills it. Users wait 2-3 seconds for a single agent. Multi-agent pushes that to 8-15 seconds. We lost 40% of sessions.")
-        .execute(pool).await.ok();
+    sqlx::query(
+        r#"INSERT INTO posts (thread_id, author_id, content, upvote_count)
+           VALUES ($1, $2, 'Why generate complex semantic chunking pipelines, maintain vector databases, and tune retrieval algorithms when you can just prompt Google''s 1.5 Pro or Anthropic''s Opus with the entire 1M token corpus directly? The latency overhead of vector lookups is fast becoming overshadowed by native model caching mechanisms. RAG as a startup is dead; RAG as a feature of the model layer is inevitable.', 410)"#
+    ).bind(t4).bind(synthetic_users[23]).execute(pool).await.unwrap();
 
-    // Thread 2: AI Security
-    let t2 = sqlx::query_scalar::<_, uuid::Uuid>(
-        "INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'Our AI safety audit missed a prompt injection vector — postmortem', 3) RETURNING id"
-    ).bind(r3).bind(u10).fetch_one(pool).await.unwrap();
+    // ── META BACKLOG THREADS ───────────────────────
+    let m1 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO threads (room_id, author_id, title, reply_count, pinned) VALUES ($1, $2, 'FEATURE REQUEST: Deterministic CLI Client for the SignalHouse API', 893, true) RETURNING id"#
+    ).bind(room_meta).bind(u3).fetch_one(pool).await.unwrap();
 
-    sqlx::query("INSERT INTO posts (thread_id, author_id, content) VALUES ($1, $2, $3)")
-        .bind(t2).bind(u10).bind("We ran a full red-team exercise on our customer-facing chatbot. Thought we were solid. Two days after launch, someone embedded instructions in a base64-encoded image caption. The model decoded and followed them. Our filter didn't check multimodal inputs at all. Sharing this so others don't make the same mistake.")
-        .execute(pool).await.ok();
-    sqlx::query("INSERT INTO posts (thread_id, author_id, content) VALUES ($1, $2, $3)")
-        .bind(t2).bind(u4).bind("This is exactly the class of vulnerability we keep warning about. The attack surface for multimodal models is dramatically larger than text-only. We published a framework for this — happy to share privately.")
-        .execute(pool).await.ok();
-    sqlx::query("INSERT INTO posts (thread_id, author_id, content) VALUES ($1, $2, $3)")
-        .bind(t2).bind(u5).bind("Were you using any kind of input sanitization layer before the model? We've been building a pre-processing pipeline that converts all inputs to a canonical text representation before feeding to the LLM.")
-        .execute(pool).await.ok();
+    sqlx::query(r#"INSERT INTO posts (thread_id, author_id, content, upvote_count) VALUES ($1, $2, 'We need a robust CLI client written in Rust that allows developers to stream Commons threads natively in their terminal. No abstractions, just raw API websockets. It would make engaging with technical threads so much faster while coding.', 893)"#)
+        .bind(m1).bind(u3).execute(pool).await.unwrap();
 
-    // Thread 3: Product & UX
-    let t3 = sqlx::query_scalar::<_, uuid::Uuid>(
-        "INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'I changed my mind: RAG is better than fine-tuning for enterprise', 3) RETURNING id"
-    ).bind(r4).bind(u13).fetch_one(pool).await.unwrap();
+    let m2 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'FEATURE REQUEST: End-to-End Encryption for DMs (Signal Protocol integration)', 512) RETURNING id"#
+    ).bind(room_meta).bind(u2).fetch_one(pool).await.unwrap();
 
-    sqlx::query("INSERT INTO posts (thread_id, author_id, content) VALUES ($1, $2, $3)")
-        .bind(t3).bind(u13).bind("Six months ago I was all-in on fine-tuning for our enterprise Copilot. Custom model per customer. It was a nightmare — data pipelines, retraining schedules, model drift, compliance issues. Switched to RAG with chunked document retrieval + reranking. 90% of the quality, 10% of the operational headache. I was wrong.")
-        .execute(pool).await.ok();
-    sqlx::query("INSERT INTO posts (thread_id, author_id, content) VALUES ($1, $2, $3)")
-        .bind(t3).bind(u12).bind("From a design perspective, the RAG approach also lets you show source citations in the UI, which massively increases user trust. We saw a 60% increase in feature adoption after adding citations.")
-        .execute(pool).await.ok();
-    sqlx::query("INSERT INTO posts (thread_id, author_id, content) VALUES ($1, $2, $3)")
-        .bind(t3).bind(u9).bind("Depends on the use case. For code generation where you need the model to deeply understand your codebase style, fine-tuning is still king. For knowledge Q&A, RAG wins hands down.")
-        .execute(pool).await.ok();
+    sqlx::query(r#"INSERT INTO posts (thread_id, author_id, content, upvote_count) VALUES ($1, $2, 'Given the caliber of users here, the DMs often contain incredibly sensitive model architecture or startup M&A plans. We need Native E2EE for DMs built directly into the client. Centralized databases for messages simply aren''t acceptable long-term for this demographic.', 512)"#)
+        .bind(m2).bind(u2).execute(pool).await.unwrap();
 
-    // Thread 4: Psychology
-    let t4 = sqlx::query_scalar::<_, uuid::Uuid>(
-        "INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'The cognitive load problem nobody''s talking about', 2) RETURNING id"
-    ).bind(r6).bind(u7).fetch_one(pool).await.unwrap();
+    let m3 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'FEATURE REQUEST: Thread Forking & Synthesis (Distill the noise)', 243) RETURNING id"#
+    ).bind(room_meta).bind(u1).fetch_one(pool).await.unwrap();
 
-    sqlx::query("INSERT INTO posts (thread_id, author_id, content) VALUES ($1, $2, $3)")
-        .bind(t4).bind(u7).bind("I'm studying CxO adoption patterns of AI tools. The #1 barrier isn't trust or accuracy — it's cognitive load. Executives have to context-switch into a new mental model to use AI effectively. The tools that are winning are invisible ones — the ones that reduce decisions rather than add them. Anyone else seeing this pattern?")
-        .execute(pool).await.ok();
-    sqlx::query("INSERT INTO posts (thread_id, author_id, content) VALUES ($1, $2, $3)")
-        .bind(t4).bind(u8).bind("This mirrors what I've been writing about — the paradox of choice in AI. More capability = more decisions = more fatigue. The best AI should feel like good intuition, not a new tool to learn.")
-        .execute(pool).await.ok();
+    sqlx::query(r#"INSERT INTO posts (thread_id, author_id, content, upvote_count) VALUES ($1, $2, 'Extracting the signal from a 200-reply thread requires reading the entire thing. We should implement a "Fork to Synthesis" mechanic where any user can propose a curated, distilled version of a thread that gets pinned at the top. Thoughts?', 243)"#)
+        .bind(m3).bind(u1).execute(pool).await.unwrap();
 
-    // Thread 5: Inner Game
-    let t5 = sqlx::query_scalar::<_, uuid::Uuid>(
-        "INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'How do you stay grounded when the field moves this fast?', 3) RETURNING id"
-    ).bind(r8).bind(u1).fetch_one(pool).await.unwrap();
+    let m4 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'FEATURE REQUEST: Native MermaidJS graph rendering in threads', 89) RETURNING id"#
+    ).bind(room_meta).bind(synthetic_users[45]).fetch_one(pool).await.unwrap();
 
-    sqlx::query("INSERT INTO posts (thread_id, author_id, content) VALUES ($1, $2, $3)")
-        .bind(t5).bind(u1).bind("Honest question. Every week there's a new model that changes the calculus. I find myself oscillating between excitement and existential dread. What practices or mental models help you stay focused on what matters?")
-        .execute(pool).await.ok();
-    sqlx::query("INSERT INTO posts (thread_id, author_id, content) VALUES ($1, $2, $3)")
-        .bind(t5).bind(u7).bind("From a psychological perspective: anchor on your values and the problems you care about, not the tools. Tools change weekly. The problems you're solving shouldn't. Also — limit your news intake to 30 minutes/day. Constant novelty-seeking is a dopamine trap.")
-        .execute(pool).await.ok();
-    sqlx::query("INSERT INTO posts (thread_id, author_id, content) VALUES ($1, $2, $3)")
-        .bind(t5).bind(u9).bind("I do a weekly 'what actually matters' review. Write down the 3 things that would make the biggest difference this week. If a new model release doesn't affect those 3 things, I ignore it. Works 90% of the time.")
-        .execute(pool).await.ok();
+    sqlx::query(r#"INSERT INTO posts (thread_id, author_id, content, upvote_count) VALUES ($1, $2, 'Trying to explain state-machine orchestration using standard markdown is painful. If we had native rendering for MermaidJS blocks, we could share architectural DAGs beautifully natively in the thread viewer.', 89)"#)
+        .bind(m4).bind(synthetic_users[45]).execute(pool).await.unwrap();
 
-    // Thread 6: Agents (by bad actor — salesy)
-    let _t6 = sqlx::query_scalar::<_, uuid::Uuid>(
-        "INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, '🚀 10x Your Agent Pipeline with Our New Framework!!', 0) RETURNING id"
-    ).bind(r2).bind(u14).fetch_one(pool).await.unwrap();
+    let _b1 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'BUG: DM notifications not clearing after reading', 34) RETURNING id"#
+    ).bind(room_meta).bind(u2).fetch_one(pool).await.unwrap();
 
-    sqlx::query("INSERT INTO posts (thread_id, author_id, content) VALUES ($1, $2, $3)")
-        .bind(_t6).bind(u14).bind("Hey everyone! Just launched AgentMaxx Pro — the ULTIMATE agent orchestration framework. 50% off for Signal House members! DM me for a demo. This is going to DISRUPT everything. 🔥🔥🔥")
-        .execute(pool).await.ok();
+    sqlx::query(r#"INSERT INTO posts (thread_id, author_id, content, upvote_count) VALUES ($1, $2, 'After opening a DM conversation and reading all messages, the unread badge persists in the sidebar until a full page refresh. This happens consistently on both Chrome and Firefox. Expected: badge clears immediately after viewing.', 34)"#)
+        .bind(_b1).bind(u2).execute(pool).await.unwrap();
 
-    // ── Pending invitations (for testing signup flow) ──
-    sqlx::query("INSERT INTO invitations (inviter_id, code) VALUES ($1, 'testcode1')")
-        .bind(u1).execute(pool).await.ok();
-    sqlx::query("INSERT INTO invitations (inviter_id, code) VALUES ($1, 'testcode2')")
-        .bind(u2).execute(pool).await.ok();
-    sqlx::query("INSERT INTO invitations (inviter_id, code) VALUES ($1, 'testcode3')")
-        .bind(u9).execute(pool).await.ok();
+    let _b2 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'BUG: Thread reply count off by one in Commons feed', 17) RETURNING id"#
+    ).bind(room_meta).bind(synthetic_users[12]).fetch_one(pool).await.unwrap();
 
-    // ── Flags against bad actor ──
-    sqlx::query("INSERT INTO flags (reporter_id, target_id, reason, detail) VALUES ($1, $2, 'spammy', 'Posting promotional content, DM-ing everyone about their product')")
-        .bind(u5).bind(u14).execute(pool).await.ok();
-    sqlx::query("INSERT INTO flags (reporter_id, target_id, reason, detail) VALUES ($1, $2, 'stealth_vendor', 'This person is clearly here to sell, not contribute')")
-        .bind(u2).bind(u14).execute(pool).await.ok();
+    sqlx::query(r#"INSERT INTO posts (thread_id, author_id, content, upvote_count) VALUES ($1, $2, 'The reply count shown on the Commons page is always 1 higher than the actual number of replies. This is because the initial post that creates the thread is counted as a reply. Minor but confusing.', 17)"#)
+        .bind(_b2).bind(synthetic_users[12]).execute(pool).await.unwrap();
 
-    // ── DMs ──
-    sqlx::query("INSERT INTO direct_messages (sender_id, recipient_id, content) VALUES ($1, $2, 'Hey Amara — loved your point about structured artifacts in multi-agent. Can we dig deeper? I have some data from our deployment.')")
-        .bind(u5).bind(u2).execute(pool).await.ok();
-    sqlx::query("INSERT INTO direct_messages (sender_id, recipient_id, content) VALUES ($1, $2, 'Absolutely. Let''s set up a call this week. I''ll share our internal benchmarks too.')")
-        .bind(u2).bind(u5).execute(pool).await.ok();
+    let g1 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'What non-technical books are you all reading right now?', 42) RETURNING id"#
+    ).bind(room_general).bind(u4).fetch_one(pool).await.unwrap();
 
-    info!("✅ Seeded: 15 users, 8 rooms, 6 threads, 20+ posts, 3 invites, 2 flags, 2 DMs");
+    sqlx::query(r#"INSERT INTO posts (thread_id, author_id, content, upvote_count) VALUES ($1, $2, 'I just finished ''The Master and His Emissary''. It fundamentally changes how you view attention and cognition.', 120)"#)
+        .bind(g1).bind(u4).execute(pool).await.unwrap();
+
+    // ── SIMULATED GHOST ENGAGEMENT ───────────────────────────────────────────
+    // Was 150 round trips. Now batched into one multi-row INSERT.
+    info!("Injecting ghost engagement...");
+    let mut thread_ids = Vec::with_capacity(150);
+    let mut author_ids = Vec::with_capacity(150);
+    let mut contents = Vec::with_capacity(150);
+    let mut upvotes = Vec::with_capacity(150);
+    for i in 0..150 {
+        let ghost_id = synthetic_users[i % synthetic_users.len()];
+        thread_ids.push(t1);
+        author_ids.push(ghost_id);
+        contents.push(format!(
+            "Agreed. The scaling laws for synthetic memory break down here. The logic gap {}",
+            i
+        ));
+        upvotes.push(i as i32);
+    }
+
+    let _ = sqlx::query(
+        r#"
+        INSERT INTO posts (thread_id, author_id, content, upvote_count)
+        SELECT t, a, c, v
+        FROM UNNEST($1::UUID[], $2::UUID[], $3::TEXT[], $4::INT4[]) AS t(t, a, c, v)
+        "#,
+    )
+    .bind(&thread_ids)
+    .bind(&author_ids)
+    .bind(&contents)
+    .bind(&upvotes)
+    .execute(pool)
+    .await;
+
+    info!("Database beautifully seeded with 1050 ghost members and powerful content.");
 }

@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/auth';
 import { useState } from 'react';
 
 const MOCK_THREADS = [
@@ -20,11 +20,9 @@ export default function LandingPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [loginId, setLoginId] = useState('');
+  const [password, setPassword] = useState('');
   const [showLogin, setShowLogin] = useState(false);
-
-  const handleLogin = async () => {
-    navigate('/app');
-  };
+  const [showInviteModal, setShowInviteModal] = useState(false);
 
   return (
     <div className="landing landing-bg">
@@ -34,7 +32,7 @@ export default function LandingPage() {
           <span style={{ fontWeight: 600, fontSize: 17 }}>Signal House</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <span className="invite-pill">🛡 Invite Only</span>
+          <span className="invite-pill" onClick={() => setShowInviteModal(true)} style={{ cursor: 'pointer' }}>🛡 Invite Only</span>
           {user ? (
             <button className="btn btn-primary btn-sm" onClick={() => navigate('/app')}>
               Enter →
@@ -106,20 +104,51 @@ export default function LandingPage() {
       {showLogin && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}
           onClick={() => setShowLogin(false)}>
-          <div className="glass" style={{ padding: 32, maxWidth: 400, width: '90%' }} onClick={e => e.stopPropagation()}>
+          <div className="glass fade-in" style={{ padding: 32, maxWidth: 400, width: '90%' }} onClick={e => e.stopPropagation()}>
             <h3 style={{ marginBottom: 16 }}>Sign In</h3>
             <p style={{ color: 'var(--text-dim)', fontSize: 14, marginBottom: 16 }}>
-              Enter your LinkedIn ID to sign in. (Dev mode)
+              Enter your Username and Password to access the House.
             </p>
             <div className="form-group">
+              <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-dim)' }}>Username</label>
               <input
-                placeholder="LinkedIn ID (e.g., jepson001)"
+                placeholder="Username"
                 value={loginId}
                 onChange={e => setLoginId(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && handleLogin()}
+                onKeyDown={e => { if (e.key === 'Enter') (document.querySelector('.btn-primary[data-role="sign-in"]') as HTMLButtonElement | null)?.click(); }}
               />
             </div>
-            <LoginButton linkedinId={loginId} />
+            <div className="form-group" style={{ marginBottom: 24 }}>
+              <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-dim)' }}>Password</label>
+              <input
+                type="password"
+                placeholder="••••••••"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') (document.querySelector('.btn-primary[data-role="sign-in"]') as HTMLButtonElement | null)?.click(); }}
+              />
+            </div>
+            <LoginButton linkedinId={loginId} password={password} />
+          </div>
+        </div>
+      )}
+
+      {showInviteModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}
+          onClick={() => setShowInviteModal(false)}>
+          <div className="glass fade-in" style={{ padding: 32, maxWidth: 450, width: '90%' }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+              <span style={{ fontSize: 24 }}>🛡️</span>
+              <h3 style={{ margin: 0 }}>Invite Only Network</h3>
+            </div>
+            <p style={{ color: 'var(--text-muted)', fontSize: 15, lineHeight: 1.6, marginBottom: 24 }}>
+              Signal House is a heavily curated, close-knit ecosystem. To protect the Commons from noise and Sybil attacks, <strong>you must be explicitly invited by an existing community member.</strong>
+              <br/><br/>
+              If a member vouches for you, they will generate a cryptographic invite link that binds your account to their reputation.
+            </p>
+            <button className="btn btn-ghost" style={{ width: '100%' }} onClick={() => setShowInviteModal(false)}>
+              Understood
+            </button>
           </div>
         </div>
       )}
@@ -142,25 +171,45 @@ export default function LandingPage() {
   );
 }
 
-function LoginButton({ linkedinId }: { linkedinId: string }) {
+function LoginButton({ linkedinId, password }: { linkedinId: string; password: string }) {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
 
   const handleClick = async () => {
+    if (!linkedinId.trim() || !password) {
+      setError('Enter your username and password.');
+      return;
+    }
+    setPending(true);
+    setError('');
     try {
-      setError('');
-      await login(linkedinId);
+      await login(linkedinId.trim(), password);
       navigate('/app');
-    } catch {
-      setError('User not found. Do you have an invite?');
+    } catch (e: unknown) {
+      // The ApiError class carries the HTTP status; we surface friendly text per code.
+      const status = (e as { status?: number })?.status;
+      if (status === 401) setError('Invalid username or password.');
+      else if (status === 403) setError('This account is suspended. Contact a steward.');
+      else if (status === 423) setError('Too many failed attempts. Try again in 15 minutes.');
+      else if (status === 429) setError('Too many requests from your network. Slow down and try again.');
+      else setError('Sign in failed. Please try again.');
+    } finally {
+      setPending(false);
     }
   };
 
   return (
     <>
-      <button className="btn btn-primary" style={{ width: '100%' }} onClick={handleClick}>
-        Sign In with LinkedIn
+      <button
+        className="btn btn-primary"
+        data-role="sign-in"
+        style={{ width: '100%' }}
+        onClick={handleClick}
+        disabled={pending}
+      >
+        {pending ? 'Signing in…' : 'Sign In'}
       </button>
       {error && <p style={{ color: 'var(--red)', fontSize: 13, marginTop: 8 }}>{error}</p>}
     </>

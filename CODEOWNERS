@@ -1,0 +1,71 @@
+# CODEOWNERS — GitHub-native review enforcement.
+#
+# This is the second of two ownership systems in the repo:
+#   * GitHub CODEOWNERS (this file) — drives PR-review-required-from-owner.
+#   * agent/owner-map.json — machine-readable, role-aliased, reasoning included.
+#
+# These two MUST stay in sync. agent/owner-map.json is the canonical declaration;
+# this file mirrors it for GitHub. If you change one, change the other in the
+# same commit. CI will eventually verify alignment (Phase 4 task).
+#
+# Today, role aliases (@security-lead etc.) all resolve to @bentaylor; once the
+# team grows, edit this file to point each role at the right GitHub handle and
+# update the role aliases in agent/owner-map.json with the same intent.
+
+# ─── catch-all ────────────────────────────────────────────────────────────────
+*                                            @bentaylor
+
+# ─── escalation gates (security/legal/api/db roles) ───────────────────────────
+# Editing the gate itself requires two-key approval.
+/agent/owner-map.json                        @bentaylor
+/agent/unsafe-ledger.toml                    @bentaylor
+/agent/proof-lanes.toml                      @bentaylor
+
+# Legal: NDA canonical text.
+/backend/src/vault_nda.rs                    @bentaylor
+/docs/legal/                                 @bentaylor
+/LICENSE                                     @bentaylor
+
+# Security surface.
+/backend/src/auth.rs                         @bentaylor
+/backend/src/password.rs                     @bentaylor
+/backend/src/tokens.rs                       @bentaylor
+/backend/src/ratelimit.rs                    @bentaylor
+/backend/deny.toml                           @bentaylor
+/.gitleaks.toml                              @bentaylor
+/SECURITY.md                                 @bentaylor
+
+# Database: forward-only schema.
+/backend/migrations/                         @bentaylor
+
+# Pure domain crate + public-API baselines.
+/backend/crates/sh-domain/                   @bentaylor
+/agent/public-api/                           @bentaylor
+
+# Application-layer port traits — cross-layer contract.
+/backend/crates/sh-application/              @bentaylor
+
+# Dev task runner.
+/backend/xtask/                              @bentaylor
+
+# Workspace root manifest.
+/backend/Cargo.toml                          @bentaylor
+
+# API contract.
+/backend/openapi.json                        @bentaylor
+/frontend/src/api/generated.ts               @bentaylor
+
+# Supply chain.
+/Cargo.lock                                  @bentaylor
+/backend/Cargo.lock                          @bentaylor
+/frontend/package-lock.json                  @bentaylor
+
+# CI configuration: weakening CI weakens every other gate.
+/.github/workflows/                          @bentaylor
+
+# Default per-tree owners (kept from prior CODEOWNERS).
+/backend/                                    @bentaylor
+/frontend/                                   @bentaylor
+/docs/                                       @bentaylor
+/.github/                                    @bentaylor
+/agent/                                      @bentaylor

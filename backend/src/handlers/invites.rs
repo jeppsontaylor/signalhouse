@@ -1,13 +1,20 @@
-use axum::{extract::{Path, State}, http::StatusCode, Json};
-use rand::Rng;
-use sqlx::PgPool;
 use crate::models::*;
+use axum::{
+    Json,
+    extract::{ConnectInfo, Path, State},
+    http::{HeaderMap, StatusCode},
+};
+use rand::{Rng, distributions::Alphanumeric};
+use sqlx::PgPool;
+use std::net::SocketAddr;
 
 /// POST /api/invites — generate a new invite link
 pub async fn generate_invite(
     State(pool): State<PgPool>,
     auth: crate::auth::AuthUser,
 ) -> Result<Json<InviteResponse>, StatusCode> {
+    auth.require_write()?;
+
     // Check user invite capacity
     let user = sqlx::query_as::<_, User>("SELECT * FROM users WHERE id = $1")
         .bind(auth.user_id)
@@ -27,24 +34,31 @@ pub async fn generate_invite(
         return Err(StatusCode::FORBIDDEN);
     }
 
-    // Generate unique code
-    let code: String = (0..8)
-        .map(|_| {
-            let idx = rand::thread_rng().gen_range(0..36);
-            if idx < 10 {
-                (b'0' + idx) as char
-            } else {
-                (b'a' + idx - 10) as char
-            }
-        })
-        .collect();
+    let mut code = String::new();
+    for _ in 0..8 {
+        code = generate_invite_code();
+        let res = sqlx::query("INSERT INTO invitations (inviter_id, code) VALUES ($1, $2)")
+            .bind(auth.user_id)
+            .bind(&code)
+            .execute(&pool)
+            .await;
 
-    sqlx::query("INSERT INTO invitations (inviter_id, code) VALUES ($1, $2)")
-        .bind(auth.user_id)
-        .bind(&code)
-        .execute(&pool)
-        .await
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+        match res {
+            Ok(_) => break,
+            Err(sqlx::Error::Database(db_err)) if db_err.is_unique_violation() => {
+                code.clear();
+                continue;
+            }
+            Err(e) => {
+                tracing::error!("invite insert failed: {}", e);
+                return Err(StatusCode::INTERNAL_SERVER_ERROR);
+            }
+        }
+    }
+    if code.is_empty() {
+        tracing::error!("invite code collision retry budget exhausted");
+        return Err(StatusCode::INTERNAL_SERVER_ERROR);
+    }
 
     Ok(Json(InviteResponse {
         url: format!("/invite/{}", code),
@@ -55,10 +69,14 @@ pub async fn generate_invite(
 /// GET /api/invites/:code — validate an invite code
 pub async fn validate_invite(
     State(pool): State<PgPool>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
     Path(code): Path<String>,
 ) -> Result<Json<Invitation>, StatusCode> {
+    crate::auth::enforce_unauth_ip_limit(peer, &headers, "invites.validate")?;
+
     let invite = sqlx::query_as::<_, Invitation>(
-        "SELECT * FROM invitations WHERE code = $1 AND status = 'pending'",
+        "SELECT * FROM invitations WHERE code = $1 AND status = 'pending' AND inviter_id IS NOT NULL",
     )
     .bind(&code)
     .fetch_optional(&pool)
@@ -67,6 +85,14 @@ pub async fn validate_invite(
     .ok_or(StatusCode::NOT_FOUND)?;
 
     Ok(Json(invite))
+}
+
+fn generate_invite_code() -> String {
+    rand::thread_rng()
+        .sample_iter(&Alphanumeric)
+        .take(24)
+        .map(char::from)
+        .collect()
 }
 
 /// GET /api/invites — list my invites

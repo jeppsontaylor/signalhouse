@@ -1,0 +1,10 @@
+---
+source: src/error.rs
+expression: "render(ApiError::ScopeInsufficient(\"token lacks 'write' scope\")).await"
+---
+{
+  "error": {
+    "code": "auth.scope_insufficient",
+    "message": "token lacks 'write' scope"
+  }
+}

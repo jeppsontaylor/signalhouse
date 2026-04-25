@@ -1,0 +1,117 @@
+# proof-lanes.toml — the contract for verification lanes.
+#
+# Lanes are named, time-budgeted bundles of commands. Both `justfile` and CI
+# workflows execute these. If you change a lane here, update `justfile` in the
+# same commit. CI verifies they match.
+#
+# Each lane has:
+#   description     human-readable purpose
+#   commands        list of shell commands run in order; first non-zero exit fails the lane
+#   budget_seconds  soft cap; CI flags lanes that exceed this for tuning
+#   blocking        true if CI must pass this lane to merge; false = advisory
+#
+# A change is "verified" if it has at least one passing lane that covers every
+# changed file (per agent/test-map.json). The `medium` lane is the default
+# coverage answer; narrower lanes are speed optimizations.
+
+schema_version = 1
+
+# ─── fast ─────────────────────────────────────────────────────────────────────
+# Inner loop. Run on every save. Only cheap, deterministic, pure-CPU work.
+[lanes.fast]
+description = "Type-check + cheap unit tests. Inner-loop feedback."
+commands = [
+    "cd backend && cargo check --all-targets --locked",
+    "cd backend && cargo nextest run --lib --bins --locked --no-fail-fast",
+    "cd frontend && npm run --silent typecheck || tsc -b --noEmit",
+]
+budget_seconds = 30
+blocking = true
+
+# ─── medium ───────────────────────────────────────────────────────────────────
+# Pre-push gate. Adds frontend lint + integration. Default lane in test-map.
+[lanes.medium]
+description = "Full unit + integration + frontend lint/typecheck. Pre-push gate."
+commands = [
+    "cd backend && cargo fmt --check",
+    "cd backend && cargo clippy --all-targets --locked -- -D warnings",
+    "cd backend && cargo nextest run --all-targets --locked",
+    "cd frontend && npm ci",
+    "cd frontend && npm run lint",
+    "cd frontend && npm run build",
+    "cd frontend && npm run check:api-types",
+]
+budget_seconds = 180
+blocking = true
+
+# ─── deep ─────────────────────────────────────────────────────────────────────
+# Nightly + pre-release. Property tests, mutation sample, miri on pure modules.
+[lanes.deep]
+description = "Property tests, mutation sample, miri on pure modules. Nightly."
+commands = [
+    "cd backend && cargo nextest run --all-targets --locked --features proptest-heavy",
+    "cd backend && cargo +nightly miri test --lib --locked password tokens vault_nda",
+    "cd backend && cargo mutants --in-place --shard 1/4 --timeout 60",
+    "cd backend && cargo llvm-cov --workspace --lcov --output-path target/coverage.lcov",
+]
+budget_seconds = 1800
+blocking = false
+
+# ─── security ─────────────────────────────────────────────────────────────────
+# Supply-chain + secrets. Run on dependency change AND nightly.
+[lanes.security]
+description = "Supply-chain audit + secret scan."
+commands = [
+    "cd backend && cargo deny check",
+    "cd backend && cargo audit --deny warnings",
+    "cd backend && cargo vet --locked",
+    "gitleaks detect --no-banner --redact --source .",
+    "actionlint",
+]
+budget_seconds = 120
+blocking = true
+
+# ─── release ──────────────────────────────────────────────────────────────────
+# Tag-cut gate. Ensures public-API stability + OpenAPI parity.
+[lanes.release]
+description = "API stability + OpenAPI parity + production build."
+commands = [
+    "cd backend && cargo public-api --simplified --diff-git-checkouts main HEAD",
+    "cd backend && cargo semver-checks check-release",
+    "cd backend && cargo run --bin signalhouse-backend -- --emit-openapi > /tmp/openapi.fresh.json",
+    "diff backend/openapi.json /tmp/openapi.fresh.json",
+    "cd frontend && npm ci && npm run build && npm run check:api-types",
+]
+budget_seconds = 300
+blocking = true
+
+# ─── e2e ──────────────────────────────────────────────────────────────────────
+# Pre-release Playwright pass. Boots backend + frontend; not for inner loop.
+[lanes.e2e]
+description = "Playwright suite across all five spec files."
+commands = [
+    "cd frontend && npm ci",
+    "cd frontend && npx playwright install --with-deps chromium",
+    "cd frontend && npx playwright test",
+]
+budget_seconds = 300
+blocking = true
+
+# ─── coverage budgets ─────────────────────────────────────────────────────────
+# Targets enforced by CI parsers (where applicable). Failing these warns; falling
+# more than `tolerance` below the target blocks merge.
+[coverage]
+backend_line_target_pct = 75
+backend_line_tolerance_pct = 3
+frontend_line_target_pct = 70
+frontend_line_tolerance_pct = 5
+mutation_caught_pct = 80          # cargo-mutants, scoped to sh-domain when split
+
+# ─── notes ────────────────────────────────────────────────────────────────────
+# 1. `nextest` is the canonical test runner — `cargo test` works but emits
+#    less-parseable output. CI prefers nextest's JUnit XML.
+# 2. `cargo +nightly miri` requires the nightly toolchain installed; the deep
+#    lane is allowed to fail in environments without it (advisory).
+# 3. The `release` lane assumes a `--emit-openapi` flag exists on the backend
+#    binary; that wiring lands in Phase 3 along with the workspace split.
+#    Until then, the openapi parity step is a no-op.

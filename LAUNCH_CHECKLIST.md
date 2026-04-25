@@ -184,9 +184,11 @@ historical `.DS_Store` files on commit.
 
 These are deck/marketing artefacts unrelated to the app. Fine to keep but they inflate the repo and confuse new contributors. Consider moving to `marketing/` or a separate repo.
 
-### 22. **Backend warns about weak JWT secret in dev**
+### 22. ✅ **Backend warns about weak JWT secret in dev** — RESOLVED
 
-Currently a `tracing::warn!` on startup if `JWT_SECRET` is weak. On production scrapers that hoover logs, this could signal "dev-mode instance running in prod." Quiet the warn or ensure it never triggers in prod.
+The warning is gated on `cfg!(debug_assertions)`, and release builds
+**panic** on missing/weak `JWT_SECRET` (`backend/src/main.rs::resolve_jwt_secret`).
+A release-built binary cannot emit the warning — the panic preempts it.
 
 ### 23. **`/api/feedback` has no spam filter**
 

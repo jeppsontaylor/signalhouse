@@ -87,10 +87,10 @@ jobs:
       - name: Move SBOM to a stable name
         working-directory: backend
         run: |
-          ls -la *.cdx.json || true
+          ls -la ./*.cdx.json || true
           # cargo-cyclonedx emits per-crate SBOMs by default; we rename the workspace one.
-          for f in *.cdx.json; do
-            cp "$f" "../sbom-${f}"
+          for f in ./*.cdx.json; do
+            cp "$f" "../sbom-$(basename "$f")"
           done
       - uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882 # v4.4.3
         with:

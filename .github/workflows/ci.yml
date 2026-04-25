@@ -118,7 +118,11 @@ jobs:
         run: cargo install --locked cargo-audit
       - name: cargo audit
         working-directory: backend
-        run: cargo audit --deny warnings
+        # Clear any partial advisory-db a previous cache restore may have
+        # left behind — cargo-audit refuses to clone into a non-empty dir.
+        run: |
+          rm -rf "$HOME/.cargo/advisory-db"
+          cargo audit --deny warnings
       - name: gitleaks
         uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.7
         env:

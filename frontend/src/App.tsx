@@ -7,6 +7,7 @@ import LandingPage from './pages/LandingPage';
 import SignupPage from './pages/SignupPage';
 import NdaPage from './pages/NdaPage';
 import AppShell from './pages/AppShell';
+import { PrivacyPage, TermsPage } from './pages/LegalPage';
 import './index.css';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -24,6 +25,8 @@ function AppRoutes() {
       <Route path="/invite/:code" element={<SignupPage />} />
       <Route path="/signup" element={<SignupPage />} />
       <Route path="/nda" element={<NdaPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/terms" element={<TermsPage />} />
       <Route path="/app/*" element={<ProtectedRoute><AppShell /></ProtectedRoute>} />
     </Routes>
   );

@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react';
+import { reportError } from '../utils/reportError';
 
 interface Props {
   children: ReactNode;
@@ -24,6 +25,10 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error('[ErrorBoundary] Caught render error:', error, errorInfo);
+    reportError(error, {
+      source: 'ErrorBoundary',
+      context: { componentStack: errorInfo.componentStack ?? '' },
+    });
   }
 
   componentDidUpdate(prevProps: Readonly<Props>) {

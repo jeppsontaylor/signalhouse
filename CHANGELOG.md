@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Phase 5f — close two more LAUNCH_CHECKLIST gaps without forcing an
+  external-provider choice on fork recipients.
+  - **Client-side error reporter** (closes blocker #11 the
+    provider-agnostic way). Backend `POST /api/client-errors` accepts
+    `{message, stack?, url?, user_agent?, app_version?, context?}`,
+    truncates oversized fields, and emits a structured
+    `target=client_error` `tracing::error!` so JSON-mode operators
+    get a parse-friendly event. NO auth required (so pre-login crashes
+    report); per-IP rate-limited via the existing
+    `enforce_unauth_ip_limit`. `frontend/src/utils/reportError.ts`
+    wires it: `sendBeacon` with `fetch` fallback, 500-entry dedupe
+    ring so a render loop can't fire 60 reports per second. Hooked
+    from `ErrorBoundary.componentDidCatch` and from
+    `window.onerror` + `unhandledrejection` listeners installed in
+    `main.tsx`. Replace the handler with a Sentry/Honeycomb/Datadog
+    drop-in when ready — the frontend contract doesn't change.
+  - **`/privacy` and `/terms` placeholder pages** (closes blocker
+    #13 with a clearly-marked stub). `frontend/src/pages/LegalPage.tsx`
+    renders structurally-complete GDPR-aligned templates with a
+    prominent "Placeholder text — REPLACE BEFORE PRODUCTION" banner
+    on every page so operators can't ship the boilerplate by
+    accident. LandingPage footer adds Privacy / Terms / Security
+    links.
+  - 7 new vitest cases for `reportError` + 3 new backend tests for
+    the truncate helper. Total: 71 vitest + 198 backend.
+
 ### Security
 
 - Phase 5e — security review followups.

@@ -113,14 +113,22 @@ same numbers in Prometheus text format.
 `backend/src/main.rs` calls `.with_graceful_shutdown(shutdown_signal())`
 so SIGTERM gives in-flight requests time to drain.
 
-### 11. **No observability** — PARTIALLY RESOLVED
+### 11. **No observability** — RESOLVED (provider-agnostic baseline)
 
 - ✅ Structured JSON logs via `LOG_FORMAT=json` (default text in dev,
   JSON in prod).
 - ✅ `x-trace-id` middleware threads a trace ID into every log span.
 - ✅ `/metrics` endpoint (Prometheus text format).
-- ⚠️ **Still open:** no error-aggregator wiring (Sentry or similar) on
-  either backend or frontend.
+- ✅ **Frontend → backend error reporter**: `POST /api/client-errors`
+  accepts JS exceptions and unhandled promise rejections, logs them
+  structured (target=`client_error`). Frontend `ErrorBoundary` and
+  global `window.error`/`unhandledrejection` handlers wire to it via
+  `frontend/src/utils/reportError.ts` (sendBeacon with fetch fallback,
+  500-entry dedupe ring). Per-IP rate-limited.
+- ⚠️ Wire your log aggregator (Loki / Datadog / Honeycomb) to the
+  backend stderr stream to get long-term retention; or replace the
+  endpoint with a Sentry-style provider drop-in. The frontend
+  contract (`reportError`) doesn't need to change.
 
 ### 12. ✅ **GDPR: no data export, no data deletion** — RESOLVED
 
@@ -131,11 +139,18 @@ so SIGTERM gives in-flight requests time to drain.
   `ON DELETE CASCADE` set up in migration `0005_schema_integrity.sql`
   (`backend/src/handlers/users.rs::delete_my_account`).
 
-### 13. **No privacy policy, no terms of service**
+### 13. **No privacy policy, no terms of service** — SCAFFOLDED (placeholder)
 
-LandingPage has no footer links to either. Required by most jurisdictions; strictly required for EU users.
+`/privacy` and `/terms` routes now exist
+(`frontend/src/pages/LegalPage.tsx`) with structurally-complete
+GDPR-aligned templates. Every page renders a prominent
+**"Placeholder text — REPLACE BEFORE PRODUCTION"** banner so an
+operator can't ship them by accident. LandingPage footer links to
+both plus the GitHub Security Advisories form.
 
-**Fix:** two markdown files served at `/privacy` and `/terms`. Your lawyer writes the text.
+Operators must fill in the per-clause text with help from counsel
+before onboarding real users — the structure follows the typical
+GDPR/CCPA sections so most operators won't need to rearrange.
 
 ### 14. ✅ **No account lockout / brute-force defence** — RESOLVED
 

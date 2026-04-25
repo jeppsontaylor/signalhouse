@@ -277,6 +277,12 @@ async fn main() {
         .route("/api/admin/flags/{target_id}", delete(handlers::flags::clear_flags))
         .route("/api/admin/threads/{id}/reset", put(handlers::threads::reset_thread))
         .route("/api/feedback", post(handlers::feedback::submit_feedback))
+        // Client-side error reporter. NO auth — must capture errors that
+        // happen before login. Per-IP rate limited.
+        .route(
+            "/api/client-errors",
+            post(handlers::client_errors::report),
+        )
         .route("/api/tokens", get(handlers::tokens::list).post(handlers::tokens::create))
         .route("/api/tokens/{id}", delete(handlers::tokens::revoke))
         .route("/api/tokens/{id}/usage", get(handlers::tokens::usage))

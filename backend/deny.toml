@@ -20,7 +20,16 @@ db-urls = ["https://github.com/rustsec/advisory-db"]
 yanked = "deny"
 # When ignoring a CVE, document why and when the ignore expires.
 # Format: { id = "RUSTSEC-XXXX-NNNN", reason = "...", expiration = "YYYY-MM-DD" }
-ignore = []
+ignore = [
+    { id = "RUSTSEC-2023-0071", reason = """
+Marvin timing sidechannel in `rsa` 0.9.x. We don't use `rsa` at runtime;
+it's pulled in transitively via `sqlx-mysql`, which is in turn an
+unconditional dep of `sqlx-macros` (offline-mode macro support for every
+backend). Signal House is Postgres-only — no MySQL connection is ever
+established, so the vulnerable code path is unreachable. No upstream fix
+is published yet; revisit when `rsa` ships a constant-time variant.
+""", expiration = "2026-12-31" },
+]
 
 # ─── licenses ─────────────────────────────────────────────────────────────────
 [licenses]
@@ -40,14 +49,20 @@ allow = [
     "CC0-1.0",
     "0BSD",
     "BSL-1.0",
+    "CDLA-Permissive-2.0",        # data license, used by webpki-roots
 ]
 # Crates with these licenses fail the build.
 # Anything not listed in `allow` is implicitly denied.
 
 # Per-crate license exceptions: clearly justified, time-bounded.
 exceptions = [
-    # Example template (commented):
-    # { allow = ["WTFPL"], crate = "some-crate", reason = "single utility used in tests only" },
+    # Our own workspace crates ship under the Signal House proprietary
+    # license. The SPDX `LicenseRef-` prefix is the standard way to declare
+    # a non-OSI license; we exception-allow each first-party crate.
+    { allow = ["LicenseRef-SignalHouse-Proprietary"], crate = "signalhouse-backend" },
+    { allow = ["LicenseRef-SignalHouse-Proprietary"], crate = "sh-domain" },
+    { allow = ["LicenseRef-SignalHouse-Proprietary"], crate = "sh-application" },
+    { allow = ["LicenseRef-SignalHouse-Proprietary"], crate = "xtask" },
 ]
 
 # ─── bans ─────────────────────────────────────────────────────────────────────
@@ -66,16 +81,14 @@ deny = [
 ]
 # Crates we explicitly allow even if they're transitive deps of denied crates.
 allow = []
-# Skip multiple-version warnings for these — typically widely-duped utility crates.
+# Skip multiple-version warnings for these — typically widely-duped utility
+# crates. Keep this list tight: cargo-deny will warn `unnecessary-skip` for
+# any name here that no longer has a duplicate, so it self-prunes when we
+# upgrade away from a duplicate.
 skip = [
-    { name = "syn" },
     { name = "windows-sys" },
     { name = "windows-targets" },
     { name = "hashbrown" },
-    { name = "bitflags" },
-    { name = "regex-syntax" },
-    { name = "redox_syscall" },
-    { name = "miniz_oxide" },
 ]
 # Tree-skip prunes a whole subtree from the duplicate-version analysis.
 skip-tree = []

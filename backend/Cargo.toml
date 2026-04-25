@@ -52,6 +52,7 @@ unwrap_used = "allow"    # handler callsites use .unwrap() in tests; tighten lat
 name = "signalhouse-backend"
 version = "0.1.0"
 edition = "2024"
+license.workspace = true
 
 [dependencies]
 axum = { version = "0.8", features = ["json"] }
@@ -78,7 +79,8 @@ argon2 = { version = "0.5", features = ["std"] }
 # Used only by the `signalhouse-mcp` binary (sync HTTP → no need for tokio inside the MCP loop).
 ureq = { version = "2", default-features = false, features = ["json", "tls"] }
 # Phase 3: pure domain types (typed IDs, validated value objects, DomainError).
-sh-domain = { path = "crates/sh-domain" }
+# Version pinned so cargo-deny doesn't flag the path dep as a wildcard.
+sh-domain = { path = "crates/sh-domain", version = "0.1.0" }
 
 [dev-dependencies]
 # `tower::ServiceExt::oneshot` lets unit tests drive an axum Router without binding a port.

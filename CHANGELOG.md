@@ -9,6 +9,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Phase 5d — fork-readiness round 3.
+  - `cargo audit` now runs cleanly with one documented advisory ignore
+    (`RUSTSEC-2023-0071` — rsa Marvin sidechannel, unreachable code path
+    via `sqlx-mysql`; we're Postgres-only). Ignore expires 2026-12-31.
+  - `cargo deny check` clean across advisories, bans, licenses, and
+    sources after declaring `LicenseRef-SignalHouse-Proprietary` as a
+    first-party exception, allowing `CDLA-Permissive-2.0` (used by
+    `webpki-roots`), and pinning the `sh-domain` path dep to a version
+    so it's not flagged as a wildcard.
+  - `backend/.cargo/audit.toml` documents the advisory ignore in sync
+    with `deny.toml`.
+  - Substantial expansion of `docs/security.md` (~250 lines: threat
+    model, auth posture, rate limits, HTTP headers, avatar allowlist,
+    DM/Vault/NDA model, GDPR endpoints, supply-chain gates, disclosure
+    pointer).
+  - `docs/runbook.md` rewritten with explicit env-var table,
+    smoke-check list, incident-response procedure, migration policy,
+    cleanup loop description, and a "where to look when something's
+    wrong" symptom→fix table.
+  - `docs/testing.md` rewritten to reference the actual `just` lanes
+    + budgets, list integration coverage gaps a fork-recipient
+    should plug, and document the snapshot acceptance flow.
+
+### Changed
+
+- `backend/Cargo.toml` root crate now sets `license.workspace = true`
+  so cargo-deny no longer reports it as unlicensed.
+- `backend/deny.toml` license allowlist gains `CDLA-Permissive-2.0`;
+  exceptions list adds first-party crates under
+  `LicenseRef-SignalHouse-Proprietary`; multi-version skip list pruned
+  to only crates that actually duplicate today.
+
 - Phase 5c — fork-readiness round 2.
   - Avatar URL allowlist validation (`backend/src/handlers/users.rs::validate_avatar_url`) — closes LAUNCH_CHECKLIST blocker #7. HTTPS-only, host on a small allowlist (linkedin.com, media.licdn.com, gravatar.com, GitHub avatars) with subdomain match + optional `AVATAR_CDN_HOST` env extension. 8 unit tests.
   - `just doctor` recipe — one-command toolchain check for new clones (cargo, rustc, node, npm, just, psql, docker + every optional cargo helper).

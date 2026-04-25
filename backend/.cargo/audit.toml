@@ -1,0 +1,21 @@
+# cargo-audit configuration. See https://docs.rs/cargo-audit/.
+# Owner: @security-lead.
+#
+# Keep this file in sync with `backend/deny.toml::[advisories].ignore`.
+# Both tools scan the same advisory database; the `just security` lane
+# runs both.
+
+[advisories]
+ignore = [
+    # RUSTSEC-2023-0071 — Marvin timing sidechannel in `rsa` 0.9.x.
+    #
+    # Pulled in transitively via `sqlx-mysql`, which is an unconditional dep
+    # of `sqlx-macros` (offline-mode macro support for every sqlx backend).
+    # Signal House is Postgres-only — no MySQL connection is ever
+    # established, so the vulnerable code path is unreachable.
+    #
+    # Revisit by 2026-12-31, or when `rsa` publishes a constant-time variant.
+    "RUSTSEC-2023-0071",
+]
+informational_warnings = ["unmaintained", "unsound"]
+severity_threshold = "low"

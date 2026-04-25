@@ -129,6 +129,9 @@ export default function LandingPage() {
               />
             </div>
             <LoginButton linkedinId={loginId} password={password} />
+            <p style={{ marginTop: 16, fontSize: 13, color: 'var(--text-dim)', textAlign: 'center' }}>
+              <Link to="/forgot-password" style={{ color: 'inherit' }}>Forgot your password?</Link>
+            </p>
           </div>
         </div>
       )}

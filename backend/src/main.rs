@@ -237,6 +237,14 @@ async fn main() {
         // Public routes (auth endpoints have their own internal IP rate-limiter).
         .route("/api/auth/login", post(handlers::auth::login))
         .route("/api/auth/signup", post(handlers::auth::signup))
+        .route(
+            "/api/auth/request-password-reset",
+            post(handlers::password_reset::request_reset),
+        )
+        .route(
+            "/api/auth/reset-password",
+            post(handlers::password_reset::reset_password),
+        )
         .route("/api/invites/{code}", get(handlers::invites::validate_invite))
         // Protected routes
         .route("/api/auth/me", get(handlers::auth::me))
@@ -276,6 +284,18 @@ async fn main() {
         .route("/api/flags", post(handlers::flags::create_flag))
         .route("/api/admin/flags/{target_id}", delete(handlers::flags::clear_flags))
         .route("/api/admin/threads/{id}/reset", put(handlers::threads::reset_thread))
+        .route(
+            "/api/admin/password-reset-requests",
+            get(handlers::password_reset::admin_list_pending),
+        )
+        .route(
+            "/api/admin/password-reset-requests/{id}/approve",
+            post(handlers::password_reset::admin_approve),
+        )
+        .route(
+            "/api/admin/password-reset-requests/{id}/reject",
+            post(handlers::password_reset::admin_reject),
+        )
         .route("/api/feedback", post(handlers::feedback::submit_feedback))
         // Client-side error reporter. NO auth — must capture errors that
         // happen before login. Per-IP rate limited.

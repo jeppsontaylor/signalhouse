@@ -255,3 +255,13 @@ export interface SocialBreakdown {
   network_points: number;
   code_points: number;
 }
+
+export interface PendingPasswordReset {
+  id: string;
+  user_id: string;
+  username: string;
+  display_name: string;
+  linkedin_url: string | null;
+  requested_at: string;
+  status: string;
+}

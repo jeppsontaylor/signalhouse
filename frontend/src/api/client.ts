@@ -25,6 +25,7 @@ import type {
   PublicSettings,
   AdminSettingRow,
   RealtimeEvent,
+  PendingPasswordReset,
 } from '../types';
 import type { ApiSchema } from './generated';
 
@@ -186,6 +187,27 @@ export const api = {
       body: JSON.stringify({ current_password, new_password }),
     }),
   signNda: () => request<void>('/auth/sign-nda', { method: 'POST' }),
+
+  // Password reset (out-of-band via LinkedIn DM — no email).
+  requestPasswordReset: (username: string) =>
+    request<void>('/auth/request-password-reset', {
+      method: 'POST',
+      body: JSON.stringify({ username }),
+    }),
+  resetPassword: (username: string, code: string, new_password: string) =>
+    request<void>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ username, code, new_password }),
+    }),
+  adminListPasswordResetRequests: () =>
+    request<PendingPasswordReset[]>('/admin/password-reset-requests'),
+  adminApprovePasswordReset: (id: string) =>
+    request<{ code: string; expires_at: string }>(
+      `/admin/password-reset-requests/${id}/approve`,
+      { method: 'POST' },
+    ),
+  adminRejectPasswordReset: (id: string) =>
+    request<void>(`/admin/password-reset-requests/${id}/reject`, { method: 'POST' }),
 
   // Rooms
   getCommons: (params?: CommonsQuery) =>

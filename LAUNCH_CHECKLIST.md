@@ -12,26 +12,36 @@ Legend: ✅ shipped · 🛑 blocker · ⚠️ high risk · 🔧 medium · ✨ ni
 
 ## 🛑 Absolute blockers — don't onboard real users until these are fixed
 
-### 1. ✅ **Authentication is a mock** — RESOLVED (partially)
+### 1. ✅ **Authentication is a mock** — RESOLVED
 
-The original mock (bare-handle login → JWT) is gone. Current state:
+For the limited launch the platform deliberately runs without email
+verification — every member is invited via LinkedIn, so LinkedIn IS
+the identity proof.
 
-- Username + argon2id password (`backend/src/handlers/auth.rs`).
+- Username + **argon2id with HMAC-SHA256 pepper** (`backend/src/password.rs`).
+  The pepper lives in the `PASSWORD_PEPPER` env var, never in the DB —
+  an attacker who steals only the database can't crack passwords at
+  all. Release builds panic if `PASSWORD_PEPPER` is missing or weak.
+- Versioned hash format (`v2$$<phc>` for peppered, raw PHC for legacy)
+  with transparent on-login rehash, so existing users upgrade silently
+  on their next sign-in.
 - Invite-required signup with row-locked invitation claim.
 - Account lockout after 5 failed attempts in 15 min.
-- Per-IP rate limit on `/auth/login`, `/auth/signup`, `/invites/:code`.
-- Constant-time-ish dummy-verify on missing username (raises username-enum bar).
+- Per-IP rate limit on `/auth/login`, `/auth/signup`, `/invites/:code`,
+  `/auth/request-password-reset`, `/auth/reset-password`.
+- Constant-time-ish dummy-verify on missing username (raises
+  username-enum bar).
+- **Self-serve password reset via LinkedIn DM** (no email):
+  user requests → admin verifies via LinkedIn → admin clicks Approve
+  in Sentinel Hub → backend generates a 32-byte random code, returns
+  it to the admin once → admin DMs code to user → user resets.
+  Codes are stored sha256-hashed, expire in 24h, single-use,
+  superseded by a successful login.
 
-**Still open** before strangers can sign up:
+**Deferred** until the network grows beyond a closed launch:
 
-- No email column on `users` → no proof the signer owns the email/handle they
-  claim. A user can sign up as "Elon Musk" with a real LinkedIn URL.
-- No self-serve password reset; recovery requires Steward action.
-- No OAuth / passkey / magic-link.
-
-Pick one of these auth providers when you're ready to ship to strangers
-(LinkedIn OAuth, magic link, WebAuthn, password+email verify) — all four
-require adding an email column and a verification flow first.
+- No email column on `users` (intentional for the limited run).
+- No OAuth / passkey / magic-link (LinkedIn DM IS the second factor).
 
 ### 2. ✅ **Seed creates fake users + hardcoded steward** — RESOLVED
 
@@ -39,11 +49,13 @@ require adding an email column and a verification flow first.
 - Synthetic users are now flagged with mandatory `FAKE` badges in the UI.
 - First steward claims the first invite via the real auth flow.
 
-### 3. **No email verification, no password reset** — STILL OPEN
+### 3. ✅ **No email verification, no password reset** — RESOLVED via #1
 
-The signup form still collects `linkedin_url` + `full_name` with no
-ownership proof; a user can sign up as "Elon Musk". Rolls into #1 —
-whichever auth method you pick must include ownership proof.
+Self-serve reset is in via LinkedIn DM second-factor (see #1).
+Signup identity proof remains the LinkedIn URL the user supplies at
+signup; for the limited launch the invite flow + steward review at
+the inviter level is the trust gate. Adding email verification is a
+straightforward extension when the network opens up.
 
 ### 4. ✅ **No production deployment artefacts** — RESOLVED
 

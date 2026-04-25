@@ -85,6 +85,31 @@ Scopes mirror the repo layout (`domain`, `application`, `auth`, `handlers/X`,
 - Avoid arbitrary waits in Playwright. Use role/label locators and retrying
   assertions.
 
+### Regenerating the npm lockfile
+
+`frontend/package-lock.json` must include platform-specific optional
+dependencies for **every** OS the project might run on (Linux for CI,
+macOS / Windows for contributors, plus all `@esbuild/*` and
+`@rollup/rollup-*` binaries). Plain `npm install` on macOS only fetches
+your host platform's binaries, then drops the others — which silently
+breaks `npm ci` on the Linux runner.
+
+To regenerate the lockfile correctly, do it inside the same Linux image
+CI uses:
+
+```bash
+docker run --rm -v "$PWD/frontend:/app" -w /app node:22-alpine \
+  sh -c "rm -rf node_modules package-lock.json && npm install --include=optional"
+```
+
+Then commit the lockfile **without** running `npm install` locally
+afterwards. To install dependencies locally, use `npm ci` (which doesn't
+mutate the lockfile).
+
+`frontend/.npmrc` already sets `optional=true` and `engine-strict=false`
+to reduce footguns, but the Docker step is still required for any
+intentional dependency change.
+
 ## Commit hygiene
 
 - Do not commit secrets, local `.env` files, generated `target/`,

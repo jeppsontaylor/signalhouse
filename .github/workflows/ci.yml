@@ -134,7 +134,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: ${{ github.workspace }}/.gitleaks.toml
       - name: actionlint
-        uses: raven-actions/actionlint@3a24062651993d40fed1019b58ac6fbdfbf276cc # v2.0.0
+        # Use the upstream binary-download script directly. The
+        # raven-actions/actionlint action wrapper trips on Node module
+        # resolution after gitleaks-action installs into node_modules/.
+        run: |
+          bash <(curl --silent --show-error --location https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
+          ./actionlint -color
 
   # ─── structural audits ─────────────────────────────────────────────────────
   # Cheap, fast, repo-shape checks. Catches drift between the agent/ ledgers

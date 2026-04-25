@@ -97,8 +97,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # gitleaks needs read access to git history.
-      pull-requests: read
+      # gitleaks-action v2.3+ may post inline PR comments on detected
+      # secrets — needs write to do that. Token is the auto-issued workflow
+      # token, scoped to this run only.
+      pull-requests: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -126,9 +128,11 @@ jobs:
       - name: gitleaks
         uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.7
         env:
+          # gitleaks-action v2.3+ requires GITHUB_TOKEN for PR scans (so it can
+          # post inline comments on detected secrets). Use the auto-issued
+          # workflow token — no PAT or org secret needed.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: ${{ github.workspace }}/.gitleaks.toml
-        with:
-          config-path: .gitleaks.toml
       - name: actionlint
         uses: raven-actions/actionlint@3a24062651993d40fed1019b58ac6fbdfbf276cc # v2.0.0
 

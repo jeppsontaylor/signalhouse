@@ -4,6 +4,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import './index.css'
 import App from './App.tsx'
 import { ApiError } from './api/client.ts'
+import { installGlobalErrorReporters } from './utils/reportError.ts'
+
+// Capture window.onerror + unhandledrejection and forward to the backend
+// /api/client-errors endpoint. ErrorBoundary handles render-time errors;
+// these handle async/event-handler errors React doesn't see.
+installGlobalErrorReporters();
 
 // Centralised query defaults. Tuned for a chat-like app where:
 //  - Most data is "shared but cheap to refetch" (threads, posts, members).

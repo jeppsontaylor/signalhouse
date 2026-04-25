@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/auth';
 import { useState } from 'react';
 
@@ -166,6 +166,30 @@ export default function LandingPage() {
             GitHub →
           </a>
         </div>
+        <nav
+          aria-label="Legal"
+          style={{
+            marginTop: 20,
+            display: 'flex',
+            gap: 16,
+            justifyContent: 'center',
+            fontSize: 13,
+            color: 'var(--text-dim)',
+          }}
+        >
+          <Link to="/privacy" style={{ color: 'inherit' }}>Privacy</Link>
+          <span aria-hidden="true">·</span>
+          <Link to="/terms" style={{ color: 'inherit' }}>Terms</Link>
+          <span aria-hidden="true">·</span>
+          <a
+            href="https://github.com/jeppsontaylor/signalhouse/security/advisories/new"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: 'inherit' }}
+          >
+            Security
+          </a>
+        </nav>
       </footer>
     </div>
   );

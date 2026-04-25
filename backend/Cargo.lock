@@ -1791,7 +1791,7 @@ dependencies = [
  "jsonwebtoken",
  "loom",
  "once_cell",
- "rand 0.8.6",
+ "rand 0.9.4",
  "serde",
  "serde_json",
  "sh-domain",

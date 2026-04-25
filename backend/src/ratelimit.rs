@@ -268,7 +268,13 @@ impl IntoResponse for RetryAfter {
 #[allow(unsafe_code)] // env-var mutation in tests is gated behind ENV_LOCK
 mod tests {
     use super::*;
+    use std::sync::Mutex;
     use std::time::Duration;
+
+    // env vars are process-global; serialize every test that reads or
+    // mutates `TRUST_FORWARDED_FOR` so cargo test (which parallelises by
+    // default within a binary) can't race a writer against a reader.
+    static ENV_LOCK: Mutex<()> = Mutex::new(());
 
     fn drain(cred_id: Uuid, m: &Method, n: usize) -> usize {
         let mut allowed = 0;
@@ -408,10 +414,9 @@ mod tests {
 
     #[test]
     fn client_ip_returns_peer_when_xff_not_trusted() {
-        // Don't trust XFF.
-        // SAFETY: tests are single-threaded by default for this module via
-        // nextest defaults; even when not, env access here matches the
-        // existing pattern used elsewhere.
+        let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        // SAFETY: callers hold ENV_LOCK so no other test thread is reading
+        // TRUST_FORWARDED_FOR while we mutate it.
         unsafe { std::env::remove_var("TRUST_FORWARDED_FOR") };
         let peer: std::net::IpAddr = "192.0.2.10".parse().unwrap();
         let h = header_map(&[("x-forwarded-for", "10.10.10.10, 192.168.1.1")]);
@@ -420,6 +425,7 @@ mod tests {
 
     #[test]
     fn client_ip_uses_first_xff_when_trusted() {
+        let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         unsafe { std::env::set_var("TRUST_FORWARDED_FOR", "1") };
         let peer: std::net::IpAddr = "192.0.2.10".parse().unwrap();
         let h = header_map(&[("x-forwarded-for", "10.10.10.10, 192.168.1.1")]);
@@ -430,6 +436,7 @@ mod tests {
 
     #[test]
     fn client_ip_falls_back_to_peer_for_garbage_xff() {
+        let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         unsafe { std::env::set_var("TRUST_FORWARDED_FOR", "1") };
         let peer: std::net::IpAddr = "192.0.2.20".parse().unwrap();
         let h = header_map(&[("x-forwarded-for", "not-an-ip, also-bad")]);
@@ -443,6 +450,7 @@ mod tests {
 
     #[test]
     fn client_ip_falls_back_when_xff_absent() {
+        let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         unsafe { std::env::set_var("TRUST_FORWARDED_FOR", "1") };
         let peer: std::net::IpAddr = "192.0.2.30".parse().unwrap();
         let h = axum::http::HeaderMap::new();

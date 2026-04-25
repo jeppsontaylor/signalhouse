@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Phase 5e — security review followups.
+  - **Avatar URL allowlist tightened**: removed apex `linkedin.com` and `github.com` from `AVATAR_ALLOWED_HOSTS`. The apexes also serve user-controlled content (`gist.github.com`, `raw.githubusercontent.com`, public profile pages) which we don't want as image sources. The specific avatar-serving subdomains (`media.licdn.com`, `static.licdn.com`, `avatars.githubusercontent.com`) remain allowed.
+  - **`ratelimit.rs::tests::client_ip_*`** env-var mutations now serialise through a module-local `ENV_LOCK: Mutex<()>` (mirrors the pattern in `cleanup.rs::tests`). Closes a parallel-test race against `TRUST_FORWARDED_FOR` that could trigger Rust 1.85+ env-mutation UB in test runs.
+
 ### Added
 
 - Phase 5d — fork-readiness round 3.

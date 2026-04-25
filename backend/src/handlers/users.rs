@@ -29,14 +29,17 @@ pub struct UserListParams {
 ///
 /// To allow your own CDN, set `AVATAR_CDN_HOST=cdn.example.com` (one host
 /// per env var; comma-separated for multiple).
+///
+/// We deliberately list specific image-serving subdomains rather than apex
+/// `linkedin.com` / `github.com` — the apexes also serve user-controlled
+/// content (gist.github.com, raw.githubusercontent.com, public profile
+/// pages) that we don't want as image sources.
 const AVATAR_ALLOWED_HOSTS: &[&str] = &[
-    "linkedin.com",
     "media.licdn.com",
     "static.licdn.com",
     "gravatar.com",
     "secure.gravatar.com",
     "avatars.githubusercontent.com",
-    "github.com",
 ];
 
 /// Returns Ok(()) if the URL is a valid HTTPS link to an allowlisted host.

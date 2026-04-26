@@ -346,6 +346,8 @@ struct SeedThread {
     author_key: String,
     title: String,
     reply_count: i32,
+    #[serde(default)]
+    pinned: bool,
 }
 
 #[derive(serde::Deserialize)]
@@ -450,20 +452,28 @@ pub async fn seed_community(pool: &PgPool) {
     info!("Inserted {} community users.", users.len());
 
     // Upsert rooms ──────────────────────────────────────────────────────────────
-    let room_defs: &[(&str, &str, &str, &str, i32)] = &[
-        ("frontier-models", "Frontier Models", "Capabilities, scaling laws, and post-training architectures.", "🧠", 1),
-        ("agents-systems", "Agents & Systems", "Multi-agent orchestration, production deployment, and autonomy.", "🤖", 2),
-        ("general", "General", "Off-topic, books, career, and everything else.", "🌍", 3),
+    let room_defs: &[(&str, &str, &str, &str, i32, &str)] = &[
+        ("frontier-models",  "Frontier Models",      "Capabilities, scaling laws, and post-training architectures.",    "🧠", 1, "public"),
+        ("agents-systems",   "Agents & Systems",     "Multi-agent orchestration, production deployment, and autonomy.", "🤖", 2, "public"),
+        ("human-factors",    "Human Factors",        "Cognition, psychology, behavior change, and the human side of AI.", "🧬", 3, "public"),
+        ("capital-incentives","Capital & Incentives","VC dynamics, fundraising, moats, and market structure.",           "💰", 4, "public"),
+        ("policy-governance","Policy & Governance",  "Regulation, safety policy, and international AI competition.",    "🏛️", 5, "public"),
+        ("deep-work",        "Deep Work",            "Long-form essays, research papers, and serious technical deep-dives.", "📚", 6, "public"),
+        ("general",          "General",              "Off-topic, books, career, and everything else.",                  "🌍", 7, "public"),
+        ("house-meta",       "House Meta",           "Product backlog, bugs, and feature requests for Signal House.",   "🚀", 8, "public"),
+        ("the-vault",        "The Vault",            "Confidential: M&A, unreleased research, NDA-protected disclosures.", "🔐", 9, "vault"),
+        ("long-game",        "The Long Game",        "Existential risk, civilizational AI alignment, 100-year thinking.", "♾️", 10, "vault"),
+        ("cxo-circle",       "CxO Circle",           "C-suite operators only: strategy, org design, exec leadership.",  "👑", 11, "cxo"),
     ];
 
     let mut room_map: std::collections::HashMap<String, Uuid> =
         std::collections::HashMap::with_capacity(room_defs.len());
 
-    for (slug, name, desc, icon, order) in room_defs {
+    for (slug, name, desc, icon, order, access) in room_defs {
         let id: Uuid = sqlx::query_scalar(
-            r#"INSERT INTO rooms (name, slug, description, icon, sort_order)
-               VALUES ($1, $2, $3, $4, $5)
-               ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name
+            r#"INSERT INTO rooms (name, slug, description, icon, sort_order, access_level)
+               VALUES ($1, $2, $3, $4, $5, $6)
+               ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name, sort_order = EXCLUDED.sort_order, access_level = EXCLUDED.access_level
                RETURNING id"#,
         )
         .bind(name)
@@ -471,6 +481,7 @@ pub async fn seed_community(pool: &PgPool) {
         .bind(desc)
         .bind(icon)
         .bind(order)
+        .bind(access)
         .fetch_one(pool)
         .await
         .unwrap_or_else(|e| panic!("Failed to upsert room '{slug}': {e}"));
@@ -499,14 +510,15 @@ pub async fn seed_community(pool: &PgPool) {
         };
 
         let id: Uuid = sqlx::query_scalar(
-            r#"INSERT INTO threads (room_id, author_id, title, reply_count)
-               VALUES ($1, $2, $3, $4)
+            r#"INSERT INTO threads (room_id, author_id, title, reply_count, pinned)
+               VALUES ($1, $2, $3, $4, $5)
                RETURNING id"#,
         )
         .bind(room_id)
         .bind(author_id)
         .bind(&thread.title)
         .bind(thread.reply_count)
+        .bind(thread.pinned)
         .fetch_one(pool)
         .await
         .unwrap_or_else(|e| panic!("Failed to insert thread '{}': {e}", thread.key));
@@ -555,6 +567,132 @@ pub async fn seed_community(pool: &PgPool) {
         "Community seed complete — {} users, {} threads, {} posts.",
         users.len(),
         thread_map.len(),
+        post_count
+    );
+}
+
+/// Seed product content (threads + posts) for any room that currently has 0 threads.
+///
+/// Gated on `PRODUCT_SEED=1`. Per-room idempotent — safe to re-run; skips rooms
+/// that already have threads, seeds only the empty ones.
+pub async fn seed_product_content(pool: &PgPool) {
+    let enabled = std::env::var("PRODUCT_SEED").unwrap_or_default();
+    if enabled != "1" && !enabled.eq_ignore_ascii_case("true") {
+        return;
+    }
+
+    let threads: Vec<SeedThread> = serde_json::from_str(
+        include_str!("../../seed_data/threads.json"),
+    )
+    .expect("seed_data/threads.json parse failed");
+
+    let posts: Vec<SeedPost> = serde_json::from_str(
+        include_str!("../../seed_data/posts.json"),
+    )
+    .expect("seed_data/posts.json parse failed");
+
+    // Collect rooms that currently have 0 threads.
+    let unique_slugs: std::collections::HashSet<&str> =
+        threads.iter().map(|t| t.room_slug.as_str()).collect();
+
+    let mut empty_rooms: std::collections::HashSet<String> = std::collections::HashSet::new();
+    for slug in &unique_slugs {
+        let count: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM threads t JOIN rooms r ON r.id = t.room_id WHERE r.slug = $1",
+        )
+        .bind(*slug)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(1); // fail-safe: treat unknown as non-empty
+        if count == 0 {
+            empty_rooms.insert((*slug).to_string());
+        }
+    }
+
+    if empty_rooms.is_empty() {
+        info!("PRODUCT_SEED: all rooms already have content — nothing to seed.");
+        return;
+    }
+
+    info!("PRODUCT_SEED=1 — seeding {} empty rooms: {:?}", empty_rooms.len(), empty_rooms);
+
+    // Build user_map (linkedin_id → uuid) from existing non-synthetic users.
+    let rows: Vec<(String, Uuid)> =
+        sqlx::query_as("SELECT linkedin_id, id FROM users WHERE is_synthetic = false")
+            .fetch_all(pool)
+            .await
+            .unwrap_or_default();
+    let user_map: std::collections::HashMap<String, Uuid> =
+        rows.into_iter().map(|(lid, id)| (lid, id)).collect();
+
+    // Build room_map (slug → uuid).
+    let room_rows: Vec<(String, Uuid)> = sqlx::query_as("SELECT slug, id FROM rooms")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default();
+    let room_map: std::collections::HashMap<String, Uuid> =
+        room_rows.into_iter().map(|(slug, id)| (slug, id)).collect();
+
+    // Fallback author for any unresolved key (uses first non-synthetic user).
+    let fallback_author: Option<Uuid> = user_map.values().next().copied();
+
+    let mut thread_map: std::collections::HashMap<String, Uuid> = std::collections::HashMap::new();
+
+    for thread in threads.iter().filter(|t| empty_rooms.contains(&t.room_slug)) {
+        let author_id = match user_map.get(&thread.author_key).copied().or(fallback_author) {
+            Some(id) => id,
+            None => { warn!("product seed: no author for thread '{}'", thread.key); continue; }
+        };
+        let room_id = match room_map.get(&thread.room_slug) {
+            Some(id) => *id,
+            None => { warn!("product seed: room '{}' not found", thread.room_slug); continue; }
+        };
+
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO threads (room_id, author_id, title, reply_count, pinned) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+        )
+        .bind(room_id)
+        .bind(author_id)
+        .bind(&thread.title)
+        .bind(thread.reply_count)
+        .bind(thread.pinned)
+        .fetch_one(pool)
+        .await
+        .unwrap_or_else(|e| panic!("product seed thread '{}': {e}", thread.key));
+
+        thread_map.insert(thread.key.clone(), id);
+    }
+
+    let mut post_count = 0usize;
+    for post in &posts {
+        let thread_id = match thread_map.get(&post.thread_key) {
+            Some(id) => *id,
+            None => continue,
+        };
+        let author_id = match user_map.get(&post.author_key).copied().or(fallback_author) {
+            Some(id) => id,
+            None => continue,
+        };
+
+        sqlx::query(
+            "INSERT INTO posts (thread_id, author_id, content, image_url, upvote_count) VALUES ($1, $2, $3, $4, $5)",
+        )
+        .bind(thread_id)
+        .bind(author_id)
+        .bind(&post.content)
+        .bind(&post.image_url)
+        .bind(post.upvote_count)
+        .execute(pool)
+        .await
+        .unwrap_or_else(|e| panic!("product seed post in '{}': {e}", post.thread_key));
+
+        post_count += 1;
+    }
+
+    info!(
+        "Product seed complete — {} threads across {} rooms, {} posts.",
+        thread_map.len(),
+        empty_rooms.len(),
         post_count
     );
 }

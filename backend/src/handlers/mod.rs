@@ -1,5 +1,6 @@
 pub mod auth;
 pub mod client_errors;
+pub mod petitions;
 pub mod dms;
 pub mod events;
 pub mod feedback;

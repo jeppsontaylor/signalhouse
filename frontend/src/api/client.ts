@@ -26,6 +26,7 @@ import type {
   AdminSettingRow,
   RealtimeEvent,
   PendingPasswordReset,
+  RoomPetition,
 } from '../types';
 import type { ApiSchema } from './generated';
 
@@ -268,6 +269,17 @@ export const api = {
   generateInvite: () => request<InviteResponse>('/invites', { method: 'POST' }),
   deleteInvite: (id: string) => request<void>(`/invites/${id}`, { method: 'DELETE' }),
   myInvites: () => request<Invitation[]>('/my-invites'),
+
+  // Room Petitions
+  getRoomPetitions: () => request<RoomPetition[]>('/room-petitions'),
+  createRoomPetition: (data: { name: string; slug: string; description: string; icon?: string }) =>
+    request<RoomPetition>('/room-petitions', { method: 'POST', body: JSON.stringify(data) }),
+  voteRoomPetition: (id: string) =>
+    request<void>(`/room-petitions/${id}/vote`, { method: 'POST' }),
+  adminApproveRoomPetition: (id: string) =>
+    request<void>(`/admin/room-petitions/${id}/approve`, { method: 'POST' }),
+  adminRejectRoomPetition: (id: string) =>
+    request<void>(`/admin/room-petitions/${id}/reject`, { method: 'POST' }),
 
   // DMs
   getConversations: () => request<DmConversation[]>('/dm'),

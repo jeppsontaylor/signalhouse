@@ -139,6 +139,31 @@ pub struct Room {
     pub is_private: bool,
     pub sort_order: i32,
     pub created_at: Option<DateTime<Utc>>,
+    #[sqlx(default)]
+    pub access_level: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
+pub struct RoomPetition {
+    pub id: Uuid,
+    pub petitioner_id: Uuid,
+    pub name: String,
+    pub slug: String,
+    pub description: String,
+    pub icon: Option<String>,
+    pub status: String,
+    pub vote_count: i32,
+    pub created_at: DateTime<Utc>,
+    #[sqlx(default)]
+    pub has_voted: bool,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreatePetitionRequest {
+    pub name: String,
+    pub slug: String,
+    pub description: String,
+    pub icon: Option<String>,
 }
 
 // ── Thread ────────────────────────────────────────

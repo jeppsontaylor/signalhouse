@@ -33,6 +33,20 @@ export interface Room {
   icon?: string;
   is_private: boolean;
   sort_order: number;
+  access_level: string;
+}
+
+export interface RoomPetition {
+  id: string;
+  petitioner_id: string;
+  name: string;
+  slug: string;
+  description: string;
+  icon?: string;
+  status: string;
+  vote_count: number;
+  created_at: string;
+  has_voted: boolean;
 }
 
 export interface Thread {

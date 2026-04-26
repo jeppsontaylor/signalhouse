@@ -221,6 +221,7 @@ async fn main() {
 
     seed::bootstrap_admin(&pool).await;
     seed::seed_community(&pool).await;
+    seed::seed_product_content(&pool).await;
     seed::seed_database(&pool).await;
     cleanup::spawn(pool.clone());
 
@@ -323,6 +324,10 @@ async fn main() {
         .route("/api/settings/public", get(handlers::settings::public_settings))
         .route("/api/admin/settings", get(handlers::settings::admin_list))
         .route("/api/admin/settings/{key}", put(handlers::settings::admin_update))
+        .route("/api/room-petitions", get(handlers::petitions::list_petitions).post(handlers::petitions::create_petition))
+        .route("/api/room-petitions/{id}/vote", post(handlers::petitions::vote_petition))
+        .route("/api/admin/room-petitions/{id}/approve", post(handlers::petitions::admin_approve_petition))
+        .route("/api/admin/room-petitions/{id}/reject", post(handlers::petitions::admin_reject_petition))
         .layer(DefaultBodyLimit::max(256 * 1024))
         .layer(middleware::from_fn(csrf_guard))
         .layer(TimeoutLayer::with_status_code(

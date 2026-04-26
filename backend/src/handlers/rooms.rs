@@ -7,14 +7,29 @@ use axum::{
 use serde::Deserialize;
 use sqlx::PgPool;
 
-/// GET /api/rooms — list all non-private rooms
+/// GET /api/rooms — list rooms the caller is allowed to see
 pub async fn list_rooms(
     State(pool): State<PgPool>,
-    _auth: crate::auth::AuthUser,
+    auth: crate::auth::AuthUser,
 ) -> Result<Json<Vec<Room>>, StatusCode> {
+    let signer = crate::vault_nda::is_signer(&pool, auth.user_id).await;
+    let role: String = sqlx::query_scalar("SELECT role FROM users WHERE id = $1")
+        .bind(auth.user_id)
+        .fetch_optional(&pool)
+        .await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+        .unwrap_or_default();
+    let is_cxo = role == "cxo" || role == "steward";
+
     let rooms = sqlx::query_as::<_, Room>(
-        "SELECT * FROM rooms WHERE is_private = false ORDER BY sort_order, name",
+        "SELECT * FROM rooms WHERE is_private = false
+         AND (access_level = 'public'
+              OR (access_level = 'vault' AND $1)
+              OR (access_level = 'cxo' AND $2))
+         ORDER BY sort_order, name",
     )
+    .bind(signer)
+    .bind(is_cxo)
     .fetch_all(&pool)
     .await
     .map_err(|e| {

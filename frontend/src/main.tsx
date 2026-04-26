@@ -5,6 +5,7 @@ import './index.css'
 import App from './App.tsx'
 import { ApiError } from './api/client.ts'
 import { installGlobalErrorReporters } from './utils/reportError.ts'
+import { LayoutProvider } from './context/LayoutContext.tsx'
 
 // Capture window.onerror + unhandledrejection and forward to the backend
 // /api/client-errors endpoint. ErrorBoundary handles render-time errors;
@@ -36,7 +37,9 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <App />
+      <LayoutProvider>
+        <App />
+      </LayoutProvider>
     </QueryClientProvider>
   </StrictMode>,
 )

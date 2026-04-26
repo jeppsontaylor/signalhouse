@@ -1,18 +1,11 @@
 import { Routes, Route, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/auth';
 import { useTheme } from '../context/theme';
-import { useEffect, useState, lazy, Suspense } from 'react';
+import { useEffect, useState, lazy, Suspense, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, connectEvents } from '../api/client';
-
-const SPONSORS = [
-  { name: 'Andreessen Horowitz', tagline: 'Where the next wave is built.', tier: 'platinum', url: 'https://a16z.com', initials: 'a16z' },
-  { name: 'Sequoia Capital', tagline: 'Helping the daring build legendary companies.', tier: 'platinum', url: 'https://sequoiacap.com', initials: 'SEQ' },
-  { name: 'Modal', tagline: 'Serverless GPUs in seconds.', tier: 'gold', url: 'https://modal.com', initials: 'MO' },
-  { name: 'Fly.io', tagline: 'Run apps close to users, globally.', tier: 'gold', url: 'https://fly.io', initials: 'FLY' },
-  { name: 'Neon', tagline: 'Serverless Postgres. Branch your data.', tier: 'silver', url: 'https://neon.tech', initials: 'NEO' },
-  { name: 'Cursor', tagline: 'The AI-first code editor.', tier: 'silver', url: 'https://cursor.sh', initials: 'CUR' },
-];
+import { useLayout } from '../context/LayoutContext';
+import DragHandle from '../components/DragHandle';
 
 // Lazy-loaded route components for code splitting
 const CommonsPage = lazy(() => import('./CommonsPage'));
@@ -29,6 +22,7 @@ const FeedbackPage = lazy(() => import('./FeedbackPage'));
 const SocialScorePage = lazy(() => import('./SocialScorePage'));
 const TokensPage = lazy(() => import('./TokensPage'));
 const VaultNdaPage = lazy(() => import('./VaultNdaPage'));
+const RoomPetitionsPage = lazy(() => import('./RoomPetitionsPage'));
 import FeedbackWidget from './FeedbackWidget';
 import { CommandPalette } from '../components/CommandPalette';
 
@@ -38,13 +32,32 @@ export default function AppShell() {
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
+  const {
+    sidebarWidth, rightPaneWidth,
+    sidebarHidden, rightPaneHidden,
+    setSidebarWidth, setRightPaneWidth,
+    toggleSidebar, toggleRightPane,
+  } = useLayout();
+
   const { data: rooms = [] } = useQuery({
     queryKey: ['rooms'],
-    queryFn: () => api.getRooms()
+    queryFn: () => api.getRooms(),
   });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const currentSlug = location.pathname.match(/\/app\/rooms\/([^/]+)/)?.[1];
+
+  // [ and ] keyboard shortcuts to toggle panels
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement).isContentEditable) return;
+      if (e.key === '[') toggleSidebar();
+      if (e.key === ']') toggleRightPane();
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [toggleSidebar, toggleRightPane]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -65,13 +78,34 @@ export default function AppShell() {
     });
   }, [queryClient, user?.id]);
 
+  const sidebarStyle = sidebarHidden
+    ? { width: 0, overflow: 'hidden', borderRight: 'none', flexShrink: 0 }
+    : { width: sidebarWidth, flexShrink: 0, transition: 'width 0.15s ease' };
+
+  const rightPaneStyle = rightPaneHidden
+    ? { width: 0, overflow: 'hidden', borderLeft: 'none', flexShrink: 0 }
+    : { width: rightPaneWidth, flexShrink: 0, transition: 'width 0.15s ease' };
+
+  // Separate vault and cxo rooms from public for visual grouping
+  const publicRooms = rooms.filter(r => r.access_level === 'public');
+  const vaultRooms = rooms.filter(r => r.access_level === 'vault');
+  const cxoRooms = rooms.filter(r => r.access_level === 'cxo');
+
+  const handleSidebarDelta = useCallback((dx: number) => {
+    setSidebarWidth(sidebarWidth + dx);
+  }, [sidebarWidth, setSidebarWidth]);
+
+  const handleRightDelta = useCallback((dx: number) => {
+    setRightPaneWidth(rightPaneWidth + dx);
+  }, [rightPaneWidth, setRightPaneWidth]);
+
   return (
     <div className="app-shell">
       {/* Mobile nav overlay */}
       {mobileMenuOpen && <div className="mobile-overlay" onClick={() => setMobileMenuOpen(false)} />}
 
       {/* Sidebar */}
-      <aside className={`sidebar ${mobileMenuOpen ? 'open' : ''}`}>
+      <aside className={`sidebar ${mobileMenuOpen ? 'open' : ''}`} style={sidebarStyle}>
         <div className="sidebar-brand">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -111,13 +145,41 @@ export default function AppShell() {
 
         <div className="sidebar-section">
           <div className="sidebar-section-title">Rooms</div>
-          {rooms.map(room => (
+          {publicRooms.map(room => (
             <NavLink key={room.id} to={`/app/rooms/${room.slug}`}
               className={`sidebar-item ${currentSlug === room.slug ? 'active' : ''}`}>
               <span className="icon">{room.icon || '💬'}</span>
               {room.name}
             </NavLink>
           ))}
+          {vaultRooms.length > 0 && (
+            <>
+              <div className="sidebar-section-title" style={{ marginTop: 8 }}>Vault</div>
+              {vaultRooms.map(room => (
+                <NavLink key={room.id} to={`/app/rooms/${room.slug}`}
+                  className={`sidebar-item ${currentSlug === room.slug ? 'active' : ''}`}>
+                  <span className="icon">{room.icon || '🔐'}</span>
+                  {room.name}
+                </NavLink>
+              ))}
+            </>
+          )}
+          {cxoRooms.length > 0 && (
+            <>
+              <div className="sidebar-section-title" style={{ marginTop: 8 }}>CxO</div>
+              {cxoRooms.map(room => (
+                <NavLink key={room.id} to={`/app/rooms/${room.slug}`}
+                  className={`sidebar-item ${currentSlug === room.slug ? 'active' : ''}`}>
+                  <span className="icon">{room.icon || '👑'}</span>
+                  {room.name}
+                </NavLink>
+              ))}
+            </>
+          )}
+          <NavLink to="/app/petitions" className={({ isActive }) => `sidebar-item ${isActive ? 'active' : ''}`}
+            style={{ marginTop: 8, color: 'var(--text-muted)', fontSize: 12 }}>
+            <span className="icon">✚</span> Propose a Room
+          </NavLink>
         </div>
 
         {user?.role === 'steward' && (
@@ -137,7 +199,7 @@ export default function AppShell() {
             <span className="icon">🚪</span> Sign Out
           </div>
           <div className="sidebar-item" onClick={toggleTheme} style={{ color: 'var(--text-muted)' }}>
-            <span className="icon">{theme === 'dark' ? '☀️' : '🌙'}</span> 
+            <span className="icon">{theme === 'dark' ? '☀️' : '🌙'}</span>
             {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
           </div>
           <div style={{ padding: '8px 12px', fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
@@ -145,6 +207,22 @@ export default function AppShell() {
           </div>
         </div>
       </aside>
+
+      {/* Left drag handle */}
+      {!sidebarHidden && (
+        <DragHandle
+          side="left"
+          onDelta={handleSidebarDelta}
+          onCollapse={toggleSidebar}
+        />
+      )}
+
+      {/* Restore sidebar button when hidden */}
+      {sidebarHidden && (
+        <button className="panel-restore-btn panel-restore-left" onClick={toggleSidebar} title="Show sidebar ([)">
+          ›
+        </button>
+      )}
 
       <main className="main-content">
         <div className="mobile-topbar mobile-only">
@@ -183,24 +261,44 @@ export default function AppShell() {
               <Route path="social-score" element={<SocialScorePage />} />
               <Route path="tokens" element={<TokensPage />} />
               <Route path="vault-nda" element={<VaultNdaPage />} />
+              <Route path="petitions" element={<RoomPetitionsPage />} />
             </Routes>
           </Suspense>
         </div>
       </main>
 
-      <aside className="sponsors-pane desktop-only">
+      {/* Right drag handle */}
+      {!rightPaneHidden && (
+        <DragHandle
+          side="right"
+          onDelta={handleRightDelta}
+          onCollapse={toggleRightPane}
+        />
+      )}
+
+      {/* Restore right pane button when hidden */}
+      {rightPaneHidden && (
+        <button className="panel-restore-btn panel-restore-right" onClick={toggleRightPane} title="Show panel (])">
+          ‹
+        </button>
+      )}
+
+      {/* Right pane — partners placeholder */}
+      <aside className="sponsors-pane desktop-only" style={rightPaneStyle}>
         <div className="sponsors-header">Community Partners</div>
-        {SPONSORS.map(s => (
-          <a key={s.name} href={s.url} target="_blank" rel="noopener noreferrer" className={`sponsor-card sponsor-tier-${s.tier}`}>
-            <div className="sponsor-initials">{s.initials}</div>
-            <div className="sponsor-info">
-              <div className="sponsor-name">{s.name}</div>
-              <div className="sponsor-tagline">{s.tagline}</div>
-            </div>
+        <div className="sponsor-placeholder">
+          <p>Signal House is building its partner program for 2025.</p>
+          <p>We're looking for tools, infrastructure, and funds that genuinely move the needle for technical founders.</p>
+          <a href="mailto:partners@signalhouse.io" className="sponsor-partner-link">
+            → Become a founding partner
           </a>
-        ))}
-        <div className="sponsor-cta">
-          <a href="mailto:partners@signalhouse.io">Become a partner →</a>
+        </div>
+        <div style={{ padding: '16px 12px', borderTop: '1px solid var(--border)', marginTop: 'auto' }}>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.6 }}>
+            <div style={{ marginBottom: 4, fontWeight: 500, color: 'var(--text-dim)' }}>Panel shortcuts</div>
+            <div><kbd>[</kbd> toggle sidebar</div>
+            <div><kbd>]</kbd> toggle this panel</div>
+          </div>
         </div>
       </aside>
 

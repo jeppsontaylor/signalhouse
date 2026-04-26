@@ -50,6 +50,7 @@ services:
       ADMIN_USERNAME: ${ADMIN_USERNAME:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       COMMUNITY_SEED: ${COMMUNITY_SEED:-0}
+      PRODUCT_SEED: ${PRODUCT_SEED:-0}
     expose:
       - "3001"
     healthcheck:

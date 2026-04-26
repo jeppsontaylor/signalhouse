@@ -138,5 +138,213 @@
     "author_key": "marco_torres",
     "title": "Lessons from training at 100k GPU scale: what FSDP gets wrong, and what you have to build yourself",
     "reply_count": 112
+  },
+  {
+    "key": "t_hm_resizable_panels",
+    "room_slug": "house-meta",
+    "author_key": "jake_morrison",
+    "title": "FEATURE: Resizable panels and keyboard shortcuts for power users",
+    "reply_count": 34,
+    "pinned": false
+  },
+  {
+    "key": "t_hm_dark_light_theme",
+    "room_slug": "house-meta",
+    "author_key": "lena_kim",
+    "title": "FEATURE: Per-room dark/light theming so vault rooms feel visually distinct",
+    "reply_count": 19
+  },
+  {
+    "key": "t_hm_digest_email",
+    "room_slug": "house-meta",
+    "author_key": "priya_sharma",
+    "title": "FEATURE: Weekly digest — top 5 threads by signal, delivered Sunday 8am your timezone",
+    "reply_count": 47
+  },
+  {
+    "key": "t_hm_anon_posting",
+    "room_slug": "house-meta",
+    "author_key": "diana_stone",
+    "title": "FEATURE: Anonymous posting in select rooms — some ideas need safe passage before attribution",
+    "reply_count": 28
+  },
+  {
+    "key": "t_hm_rep_invites",
+    "room_slug": "house-meta",
+    "author_key": "felix_weiss",
+    "title": "FEATURE: Reputation-gated invite capacity — earn more invite slots as your signal compounds",
+    "reply_count": 41
+  },
+  {
+    "key": "t_hm_mobile_app",
+    "room_slug": "house-meta",
+    "author_key": "ananya_iyer",
+    "title": "FEATURE: Mobile app with offline-first thread reading for travel mode",
+    "reply_count": 22
+  },
+  {
+    "key": "t_hm_bug_reply_count",
+    "room_slug": "house-meta",
+    "author_key": "wei_zhang",
+    "title": "BUG: Reply count in Commons feed is off by one — always one higher than actual",
+    "reply_count": 8
+  },
+  {
+    "key": "t_hm_bug_dm_badge",
+    "room_slug": "house-meta",
+    "author_key": "yuki_tanaka",
+    "title": "BUG: DM unread badge doesn't clear on mobile viewport until full page refresh",
+    "reply_count": 12
+  },
+  {
+    "key": "t_hm_bug_code_wrap",
+    "room_slug": "house-meta",
+    "author_key": "hassan_ali",
+    "title": "BUG: Code blocks in markdown don't wrap on narrow viewports — horizontal scroll breaks layout",
+    "reply_count": 6
+  },
+  {
+    "key": "t_hm_bug_nda_prompt",
+    "room_slug": "house-meta",
+    "author_key": "olga_ivanova",
+    "title": "BUG: Vault NDA re-signature prompt fires on every login even after signing",
+    "reply_count": 15
+  },
+  {
+    "key": "t_vault_ma_horizon",
+    "room_slug": "the-vault",
+    "author_key": "layla_hassan",
+    "title": "M&A horizon: which foundation model labs are acquisition targets in 2025-26?",
+    "reply_count": 31
+  },
+  {
+    "key": "t_vault_unreleased_arch",
+    "room_slug": "the-vault",
+    "author_key": "aria_patel",
+    "title": "Confidential architecture comparison: internal benchmarks from three closed-source labs",
+    "reply_count": 18
+  },
+  {
+    "key": "t_vault_term_sheets",
+    "room_slug": "the-vault",
+    "author_key": "ben_horowicz",
+    "title": "Sharing actual term sheets from our Series B — what's changed in 2025 AI deals",
+    "reply_count": 24
+  },
+  {
+    "key": "t_long_game_xrisk",
+    "room_slug": "long-game",
+    "author_key": "zoe_park",
+    "title": "If we get to AGI in 7 years, which governance structures actually survive the transition?",
+    "reply_count": 44
+  },
+  {
+    "key": "t_long_game_100yr",
+    "room_slug": "long-game",
+    "author_key": "ananya_iyer",
+    "title": "100-year thinking: the institutions we build in the next 5 years will still be running in 2124",
+    "reply_count": 29
+  },
+  {
+    "key": "t_cxo_hiring_bar",
+    "room_slug": "cxo-circle",
+    "author_key": "priya_sharma",
+    "title": "The 2025 CTO hiring bar: what I'm actually looking for now vs. 3 years ago",
+    "reply_count": 37
+  },
+  {
+    "key": "t_cxo_board_narrative",
+    "room_slug": "cxo-circle",
+    "author_key": "diana_stone",
+    "title": "How are you framing AI risk vs. AI opportunity in board presentations right now?",
+    "reply_count": 26
+  },
+
+  {
+    "key": "t_hf_attention_reward",
+    "room_slug": "human-factors",
+    "author_key": "camille_dubois",
+    "title": "The attention economy discovered what behaviorists knew in 1970: variable reward schedules are maximally addictive. Every RLHF training run optimizes directly on this.",
+    "reply_count": 178
+  },
+  {
+    "key": "t_hf_trust_calibration",
+    "room_slug": "human-factors",
+    "author_key": "yuki_tanaka",
+    "title": "AI trust calibration is the defining UX problem of the decade — users are over-trusting or fully dismissive, never in between",
+    "reply_count": 143
+  },
+  {
+    "key": "t_hf_cognitive_offload",
+    "room_slug": "human-factors",
+    "author_key": "elena_petrova",
+    "title": "We are outsourcing working memory to LLMs. Which cognitive skills atrophy first, and should we care?",
+    "reply_count": 211
+  },
+
+  {
+    "key": "t_cap_seed_terms_2025",
+    "room_slug": "capital-incentives",
+    "author_key": "ben_horowicz",
+    "title": "Uncapped SAFEs are back at AI seed stage and founders are taking them. We are repeating 2021 and the founders don't know it yet.",
+    "reply_count": 247
+  },
+  {
+    "key": "t_cap_revenue_multiples",
+    "room_slug": "capital-incentives",
+    "author_key": "layla_hassan",
+    "title": "AI SaaS revenue multiples are pricing in 5 years of monopoly. What does the actual competitive moat look like at year 3?",
+    "reply_count": 189
+  },
+  {
+    "key": "t_cap_infra_vs_app",
+    "room_slug": "capital-incentives",
+    "author_key": "felix_weiss",
+    "title": "Infrastructure vs. application layer: where does durable value actually accrete in the AI stack?",
+    "reply_count": 312
+  },
+
+  {
+    "key": "t_pol_eu_ai_act",
+    "room_slug": "policy-governance",
+    "author_key": "olga_ivanova",
+    "title": "The EU AI Act is a blunt instrument. But blunt instruments are the only ones that scale across heterogeneous systems we don't yet understand.",
+    "reply_count": 156
+  },
+  {
+    "key": "t_pol_safety_defection",
+    "room_slug": "policy-governance",
+    "author_key": "zoe_park",
+    "title": "Every 6-month safety pause is a gift to the lab that doesn't pause. How do you solve the defection problem in AI safety governance?",
+    "reply_count": 298
+  },
+  {
+    "key": "t_pol_export_controls",
+    "room_slug": "policy-governance",
+    "author_key": "dmitri_voronov",
+    "title": "US chip export controls are not slowing China's AI development. They may be accelerating it. We need a different theory of change.",
+    "reply_count": 203
+  },
+
+  {
+    "key": "t_dw_attention_is_all",
+    "room_slug": "deep-work",
+    "author_key": "aria_patel",
+    "title": "Annotated: 'Attention Is All You Need' — what the paper actually says vs. how it's been mythologized in the 7 years since",
+    "reply_count": 134
+  },
+  {
+    "key": "t_dw_emergence_debate",
+    "room_slug": "deep-work",
+    "author_key": "ryuji_naka",
+    "title": "The 'emergent capabilities' debate is a measurement artifact argument, not a capabilities argument. Here is the precise claim.",
+    "reply_count": 267
+  },
+  {
+    "key": "t_dw_interp_primer",
+    "room_slug": "deep-work",
+    "author_key": "ananya_iyer",
+    "title": "Mechanistic interpretability from scratch: what circuits are, why they matter, and the open problems nobody has cleanly solved",
+    "reply_count": 189
   }
 ]

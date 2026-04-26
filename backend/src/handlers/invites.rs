@@ -87,6 +87,44 @@ pub async fn validate_invite(
     Ok(Json(invite))
 }
 
+/// DELETE /api/invites/:id — revoke a pending invite (owner or steward only)
+pub async fn delete_invite(
+    State(pool): State<PgPool>,
+    auth: crate::auth::AuthUser,
+    Path(id): Path<uuid::Uuid>,
+) -> Result<StatusCode, StatusCode> {
+    auth.require_write()?;
+
+    let invite = sqlx::query_as::<_, Invitation>(
+        "SELECT * FROM invitations WHERE id = $1",
+    )
+    .bind(id)
+    .fetch_optional(&pool)
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+    .ok_or(StatusCode::NOT_FOUND)?;
+
+    // Only the inviter or a steward may delete
+    let is_owner = invite.inviter_id == Some(auth.user_id);
+    let is_steward = crate::auth::is_steward(&auth, &pool).await;
+    if !is_owner && !is_steward {
+        return Err(StatusCode::FORBIDDEN);
+    }
+
+    // Cannot revoke an already-claimed invite
+    if invite.status != "pending" {
+        return Err(StatusCode::CONFLICT);
+    }
+
+    sqlx::query("DELETE FROM invitations WHERE id = $1")
+        .bind(id)
+        .execute(&pool)
+        .await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    Ok(StatusCode::NO_CONTENT)
+}
+
 fn generate_invite_code() -> String {
     rand::thread_rng()
         .sample_iter(&Alphanumeric)

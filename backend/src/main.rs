@@ -247,7 +247,7 @@ async fn main() {
             "/api/auth/reset-password",
             post(handlers::password_reset::reset_password),
         )
-        .route("/api/invites/{code}", get(handlers::invites::validate_invite))
+        .route("/api/invites/{code}", get(handlers::invites::validate_invite).delete(handlers::invites::delete_invite))
         // Protected routes
         .route("/api/auth/me", get(handlers::auth::me))
         .route("/api/auth/logout", post(handlers::auth::logout))

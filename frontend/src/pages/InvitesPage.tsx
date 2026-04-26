@@ -6,11 +6,12 @@ import type { InviteResponse } from '../types';
 export default function InvitesPage() {
   const queryClient = useQueryClient();
   const [newInvite, setNewInvite] = useState<InviteResponse | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const { data: invites = [] } = useQuery({
     queryKey: ['my_invites'],
-    queryFn: () => api.myInvites()
+    queryFn: () => api.myInvites(),
   });
 
   const generateMutation = useMutation({
@@ -19,45 +20,70 @@ export default function InvitesPage() {
       setNewInvite(res);
       queryClient.invalidateQueries({ queryKey: ['my_invites'] });
     },
-    onError: () => alert('You have reached your invite limit.')
+    onError: () => alert('You have reached your invite limit.'),
   });
 
-  const handleGenerate = () => {
-    generateMutation.mutate();
-  };
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api.deleteInvite(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my_invites'] });
+      setDeletingId(null);
+    },
+    onError: () => {
+      setDeletingId(null);
+      alert('Could not delete invite. It may have already been claimed.');
+    },
+  });
 
   const copyLink = (code: string) => {
     navigator.clipboard.writeText(`${window.location.origin}/invite/${code}`);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setCopied(code);
+    setTimeout(() => setCopied(null), 2000);
   };
+
+  const handleDelete = (id: string) => {
+    setDeletingId(id);
+  };
+
+  const confirmDelete = (id: string) => {
+    deleteMutation.mutate(id);
+  };
+
+  const pending = invites.filter(i => i.status === 'pending');
+  const claimed = invites.filter(i => i.status !== 'pending');
 
   return (
     <>
       <div className="navbar">
         <div className="navbar-title">🔗 Invites</div>
-        <button className="btn btn-primary btn-sm" onClick={handleGenerate}>
-          Generate Invite
+        <button
+          className="btn btn-primary btn-sm"
+          onClick={() => generateMutation.mutate()}
+          disabled={generateMutation.isPending}
+        >
+          {generateMutation.isPending ? 'Generating…' : 'Generate Invite'}
         </button>
       </div>
       <div className="page-content fade-in">
         <div style={{ maxWidth: 600 }}>
           <p style={{ color: 'var(--text-dim)', fontSize: 14, marginBottom: 8, lineHeight: 1.5 }}>
-            Your invites define the network's immune system. Invite high-signal contributors and your own reputation score compounds. But choose carefully—if someone you sponsor degrades the Commons, your invite capacity evaporates.
+            Your invites define the network's immune system. Invite high-signal contributors
+            and your own reputation score compounds. Choose carefully — if someone you sponsor
+            degrades the Commons, your invite capacity evaporates.
           </p>
-          <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 20 }}>
-            Every invite is a sponsor bond.
+          <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 24 }}>
+            Every invite is a sponsor bond. Revoke unused links at any time.
           </p>
 
           {newInvite && (
             <div className="glass" style={{ padding: 20, marginBottom: 20, border: '1px solid var(--accent)' }}>
               <h4 style={{ fontSize: 14, marginBottom: 8, color: 'var(--accent)' }}>✓ New Invite Created</h4>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <code style={{ flex: 1, padding: 8, background: 'rgba(0,0,0,0.3)', borderRadius: 6, fontSize: 13 }}>
+                <code style={{ flex: 1, padding: 8, background: 'rgba(0,0,0,0.3)', borderRadius: 6, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {window.location.origin}/invite/{newInvite.code}
                 </code>
                 <button className="btn btn-ghost btn-sm" onClick={() => copyLink(newInvite.code)}>
-                  {copied ? '✓ Copied' : 'Copy'}
+                  {copied === newInvite.code ? '✓ Copied' : 'Copy'}
                 </button>
               </div>
             </div>
@@ -65,31 +91,84 @@ export default function InvitesPage() {
 
           <div className="glass" style={{ overflow: 'hidden' }}>
             <div className="panel-header">
-              <h3>Your Invites</h3>
+              <h3>Pending <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>({pending.length})</span></h3>
             </div>
-            {invites.length === 0 ? (
-              <div className="empty-state">
-                <h3>No invites yet</h3>
-                <p>Generate your first invite above.</p>
+            {pending.length === 0 ? (
+              <div className="empty-state" style={{ padding: '32px 20px' }}>
+                <p>No pending invites. Generate one above.</p>
               </div>
-            ) : invites.map(inv => (
-              <div key={inv.id} style={{ padding: '12px 20px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
-                  <code style={{ fontSize: 13 }}>{inv.code}</code>
-                  <span style={{
-                    marginLeft: 10, fontSize: 12, padding: '2px 8px', borderRadius: 4,
-                    background: inv.status === 'pending' ? 'var(--accent-soft)' : 'rgba(74,222,128,0.1)',
-                    color: inv.status === 'pending' ? 'var(--accent)' : 'var(--green)',
-                  }}>
-                    {inv.status}
-                  </span>
-                </div>
-                {inv.status === 'pending' && (
-                  <button className="btn btn-ghost btn-sm" onClick={() => copyLink(inv.code)}>Copy</button>
+            ) : pending.map(inv => (
+              <div key={inv.id} style={{
+                padding: '12px 20px',
+                borderBottom: '1px solid var(--border)',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 12,
+              }}>
+                <code style={{ fontSize: 13, color: 'var(--text-dim)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {inv.code}
+                </code>
+
+                {deletingId === inv.id ? (
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexShrink: 0 }}>
+                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Revoke?</span>
+                    <button
+                      className="btn btn-sm"
+                      style={{ background: 'var(--red)', color: '#fff', border: 'none' }}
+                      onClick={() => confirmDelete(inv.id)}
+                      disabled={deleteMutation.isPending}
+                    >
+                      {deleteMutation.isPending ? '…' : 'Yes, revoke'}
+                    </button>
+                    <button className="btn btn-ghost btn-sm" onClick={() => setDeletingId(null)}>
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                    <button className="btn btn-ghost btn-sm" onClick={() => copyLink(inv.code)}>
+                      {copied === inv.code ? '✓ Copied' : 'Copy'}
+                    </button>
+                    <button
+                      className="btn btn-ghost btn-sm"
+                      style={{ color: 'var(--text-muted)' }}
+                      onClick={() => handleDelete(inv.id)}
+                      title="Revoke this invite"
+                    >
+                      Revoke
+                    </button>
+                  </div>
                 )}
               </div>
             ))}
           </div>
+
+          {claimed.length > 0 && (
+            <div className="glass" style={{ overflow: 'hidden', marginTop: 16 }}>
+              <div className="panel-header">
+                <h3>Claimed <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>({claimed.length})</span></h3>
+              </div>
+              {claimed.map(inv => (
+                <div key={inv.id} style={{
+                  padding: '12px 20px',
+                  borderBottom: '1px solid var(--border)',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 12,
+                  opacity: 0.6,
+                }}>
+                  <code style={{ fontSize: 13, color: 'var(--text-dim)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {inv.code}
+                  </code>
+                  <span style={{ fontSize: 12, padding: '2px 8px', borderRadius: 4, background: 'rgba(74,222,128,0.1)', color: 'var(--green)', flexShrink: 0 }}>
+                    claimed
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </>

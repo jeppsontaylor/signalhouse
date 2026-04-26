@@ -266,6 +266,7 @@ export const api = {
   // Invites
   validateInvite: (code: string) => request<Invitation>(`/invites/${code}`),
   generateInvite: () => request<InviteResponse>('/invites', { method: 'POST' }),
+  deleteInvite: (id: string) => request<void>(`/invites/${id}`, { method: 'DELETE' }),
   myInvites: () => request<Invitation[]>('/my-invites'),
 
   // DMs

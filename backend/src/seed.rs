@@ -7,6 +7,55 @@ use uuid::Uuid;
 /// the whole seed is gated behind SEED_ENABLED=1.
 const DEV_SEED_PASSWORD: &str = "dev-password-123";
 
+/// Bootstrap a steward (admin) user from ADMIN_USERNAME + ADMIN_PASSWORD env vars.
+///
+/// Runs on every startup before the seed. If the user already exists, skips silently.
+/// Safe to run in production — no SEED_ENABLED gate required.
+pub async fn bootstrap_admin(pool: &PgPool) {
+    let username = match std::env::var("ADMIN_USERNAME") {
+        Ok(v) if !v.trim().is_empty() => v.trim().to_string(),
+        _ => return,
+    };
+    let password = match std::env::var("ADMIN_PASSWORD") {
+        Ok(v) if !v.trim().is_empty() => v.trim().to_string(),
+        _ => return,
+    };
+
+    let exists: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM users WHERE linkedin_id = $1)")
+        .bind(&username)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(false);
+
+    if exists {
+        info!("Admin user '{}' already exists — skipping bootstrap.", username);
+        return;
+    }
+
+    let password_hash = match crate::password::hash_password(&password) {
+        Ok(h) => h,
+        Err(e) => {
+            tracing::error!("Admin bootstrap failed — could not hash password: {}", e);
+            return;
+        }
+    };
+
+    sqlx::query(
+        r#"INSERT INTO users
+           (linkedin_id, linkedin_url, full_name, display_name, title, company, city,
+            bio, role, status, nda_signed_at, max_invites, is_synthetic, password_hash)
+           VALUES ($1, '', $1, $1, 'Steward', 'Signal House', '',
+                   'Platform steward.', 'steward', 'active', NOW(), 10000, false, $2)"#,
+    )
+    .bind(&username)
+    .bind(&password_hash)
+    .execute(pool)
+    .await
+    .expect("Admin bootstrap INSERT failed");
+
+    info!("Admin user '{}' created from ADMIN_USERNAME env var.", username);
+}
+
 /// Seed the database with deterministic test data.
 ///
 /// **Gated** behind `SEED_ENABLED=1` so production deployments start from an empty DB.
@@ -68,7 +117,6 @@ pub async fn seed_database(pool: &PgPool) {
     ).bind(u1).bind(&password_hash).fetch_one(pool).await.unwrap();
 
     // ── SYNTHETIC GHOSTS (batched) ────────────────────────────────────────────
-    // Build three parallel arrays and unnest them in a single INSERT. ~1 round trip total.
     let n = 1050usize;
     let mut linkedin_ids = Vec::with_capacity(n);
     let mut display_names = Vec::with_capacity(n);
@@ -112,44 +160,83 @@ pub async fn seed_database(pool: &PgPool) {
         r#"INSERT INTO rooms (name, slug, description, icon, sort_order) VALUES ('General', 'general', 'Catch-all group. Discuss anything.', '🌍', 4) RETURNING id"#
     ).fetch_one(pool).await.unwrap();
 
-    // ── PROFOUND THREADS ───────────────────────────
+    // ── PROFOUND THREADS ───────────────────────────────────────────────────────
+    // These are the threads shown on the landing page. They must signal the
+    // caliber of discourse inside — written for the 160 IQ, 100hr/week operator.
+
     let t1 = sqlx::query_scalar::<_, Uuid>(
-        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'The illusion of reasoning: Why recurrent self-attention won''t solve systemic logic jumps', 54) RETURNING id"#
-    ).bind(room_frontier).bind(u2).fetch_one(pool).await.unwrap();
-
-    sqlx::query(
-        r#"INSERT INTO posts (thread_id, author_id, content, upvote_count)
-           VALUES ($1, $2, 'We are hitting a plateau in zero-shot logical adherence. While chain-of-thought bridges the inferential gap across tokens, the foundational autoregressive objective mathematically guarantees an eventual hallucinated path-collapse over long horizons (O(N^2) attention dilution). Has anyone had success dynamically penalizing perplexity gradients during inference? Everyone seems to just push the context window larger instead of solving the decay.', 150)"#
-    ).bind(t1).bind(u2).execute(pool).await.unwrap();
-
-    let t2 = sqlx::query_scalar::<_, Uuid>(
-        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'Stop building wrappers. True agency requires a dedicated state-machine orchestration layer.', 112) RETURNING id"#
+        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'We are vibe-coding ourselves into an unmaintainable singularity — and I can''t stop shipping', 247) RETURNING id"#
     ).bind(room_agents).bind(u3).fetch_one(pool).await.unwrap();
 
     sqlx::query(
         r#"INSERT INTO posts (thread_id, author_id, content, upvote_count)
-           VALUES ($1, $2, 'Most of the YC batch right now is simply chaining LLM outputs and calling it an "Agent". That''s just a DAG. A true autonomous pipeline needs a resilient state-machine embedded underneath, treating the model merely as an untrusted non-deterministic function. You need checkpointing, rollback, and deterministic guardrails. If you aren''t writing state to disk between steps, you don''t have an agent, you have a stochastic script.', 350)"#
-    ).bind(t2).bind(u3).execute(pool).await.unwrap();
+           VALUES ($1, $2, 'Six months ago I would have called it a gimmick. Now I ship 10x faster and have genuinely no idea what half my codebase does. Claude wrote it, it works, I don''t read it. The velocity is intoxicating and the technical debt is invisible — it won''t show up in any metric until it catastrophically collapses under load at 3am. We are collectively building the largest body of orphaned, semantically opaque production code in history, and the market is rewarding us for it. When does the reckoning arrive, and how do we survive it? Genuinely asking — our Series A closes in 90 days and I am terrified of what''s underneath.', 891)"#
+    ).bind(t1).bind(u3).execute(pool).await.unwrap();
 
-    let t3 = sqlx::query_scalar::<_, Uuid>(
-        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'RLHF is a local minima for alignment (and safety)', 205) RETURNING id"#
+    let t2 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'The bitter lesson applies to alignment too — and nobody wants to hear it', 189) RETURNING id"#
     ).bind(room_frontier).bind(u2).fetch_one(pool).await.unwrap();
 
     sqlx::query(
         r#"INSERT INTO posts (thread_id, author_id, content, upvote_count)
-           VALUES ($1, $2, 'RLHF functionally acts as a regularization term that forces models to output sycophantic, hedged responses rather than true safety constraint adherence. We are essentially lobotomizing capability to appease a reward model trained by underpaid crowdsourced workers. If we don''t move to representation engineering or constitutional adversarial training native to the loss function, the alignment tax will break the intelligence ceiling.', 892)"#
-    ).bind(t3).bind(synthetic_users[99]).execute(pool).await.unwrap();
+           VALUES ($1, $2, 'Sutton''s bitter lesson: every human-engineered shortcut in AI eventually loses to raw scale + general methods. RLHF, constitutional AI, process reward models — all of these are human-engineered shortcuts for alignment. The scaling hypothesis predicts they will all be superseded by some general method we haven''t discovered yet, probably emergent from enough FLOPS pointed at the right objective. If true, the entire alignment research agenda is buying time, not building solutions. The disturbing corollary: the company most likely to achieve aligned superintelligence is the one with the most compute, not the most thoughtful safety team. Discuss.', 1240)"#
+    ).bind(t2).bind(u2).execute(pool).await.unwrap();
 
-    let t4 = sqlx::query_scalar::<_, Uuid>(
-        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'The economics of 1M context windows fundamentally kills RAG startups', 87) RETURNING id"#
+    let t3 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'Your AI moat has a 9-month half-life. What are you actually building?', 312) RETURNING id"#
     ).bind(room_agents).bind(synthetic_users[23]).fetch_one(pool).await.unwrap();
 
     sqlx::query(
         r#"INSERT INTO posts (thread_id, author_id, content, upvote_count)
-           VALUES ($1, $2, 'Why generate complex semantic chunking pipelines, maintain vector databases, and tune retrieval algorithms when you can just prompt Google''s 1.5 Pro or Anthropic''s Opus with the entire 1M token corpus directly? The latency overhead of vector lookups is fast becoming overshadowed by native model caching mechanisms. RAG as a startup is dead; RAG as a feature of the model layer is inevitable.', 410)"#
-    ).bind(t4).bind(synthetic_users[23]).execute(pool).await.unwrap();
+           VALUES ($1, $2, 'GPT-4 was a moat. Then it wasn''t. Claude 3 Opus was a moat. Then it wasn''t. Every capability advantage in this space has a replication lag measured in single-digit months, and foundation model providers are systematically eating the feature surface of every layer-2 wrapper built on top of them. The only durable moats I''ve found: (1) proprietary data flywheels that compound faster than competitors can license equivalents, (2) workflow integrations so deeply embedded in enterprise SOPs that switching cost exceeds value delta, (3) inference infrastructure at a cost basis the hyperscalers don''t want to match. Everything else is renting margin from OpenAI/Anthropic/Google. What are you building that isn''t one of those three?', 1680)"#
+    ).bind(t3).bind(synthetic_users[23]).execute(pool).await.unwrap();
 
-    // ── META BACKLOG THREADS ───────────────────────
+    let t4 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'True agentic autonomy requires deterministic state machines underneath non-deterministic models — almost nobody is building this correctly', 156) RETURNING id"#
+    ).bind(room_agents).bind(u3).fetch_one(pool).await.unwrap();
+
+    sqlx::query(
+        r#"INSERT INTO posts (thread_id, author_id, content, upvote_count)
+           VALUES ($1, $2, 'The YC batch calls everything an "agent" but 95% of what I see is just a DAG of LLM calls with no durable state. A real autonomous pipeline treats the model as an untrusted, non-deterministic function — one node in a resilient state machine that checkpoints to disk between every action, supports rollback to any prior checkpoint, and has deterministic side-effect guardrails at every tool-call boundary. If a power cut between step 7 and step 8 of your "agent" causes data loss or duplicate API calls, you don''t have an agent, you have a stochastic script with a fancy name. The engineers who deeply understand actor-model semantics, sagas, and two-phase commit are going to design the infrastructure every AI company runs on by 2026. They''re currently being drowned out by people who think LangChain is architecture.', 743)"#
+    ).bind(t4).bind(u3).execute(pool).await.unwrap();
+
+    let t5 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'The 10x engineer is now the 100x engineer. The 1x engineer is unemployed. How do you restructure an org around this?', 408) RETURNING id"#
+    ).bind(room_general).bind(u1).fetch_one(pool).await.unwrap();
+
+    sqlx::query(
+        r#"INSERT INTO posts (thread_id, author_id, content, upvote_count)
+           VALUES ($1, $2, 'I reduced my backend team from 14 to 4 engineers over 6 months. Output went up. The 4 who stayed are each running 3–5 parallel workstreams with AI — things that used to require a full squad. The people who left were not bad engineers; they were engineers whose productivity ceiling was a human ceiling. The question nobody wants to ask out loud in a board meeting: what is the correct engineering headcount for a $50M ARR SaaS company in 2025? I think it''s 3–8 people depending on domain. The VC math that justified 40-person eng teams is just wrong now. How are other CTOs thinking about org structure when marginal engineering output approaches zero cost?', 2103)"#
+    ).bind(t5).bind(u1).execute(pool).await.unwrap();
+
+    let t6 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'o3''s ARC-AGI score doesn''t prove reasoning — it proves compute-scaling finds lookup-table interpolations for reasoning proxies', 94) RETURNING id"#
+    ).bind(room_frontier).bind(u2).fetch_one(pool).await.unwrap();
+
+    sqlx::query(
+        r#"INSERT INTO posts (thread_id, author_id, content, upvote_count)
+           VALUES ($1, $2, 'ARC-AGI was designed to be immune to memorization and require novel abstraction. o3 solved it by brute-forcing an enormous test-time compute budget across a massive ensemble of candidate solutions — essentially running thousands of attempts until one fits. That is not compositional reasoning. That is stochastic search with an oracle. The benchmark has been Goodharted. The deeper problem: every reasoning benchmark we create eventually becomes a scaling target, not a reasoning signal. We have no formal notion of what genuine machine reasoning even is, which means we can''t measure it, which means we can''t know if we''re approaching it. Anyone confidently claiming AGI timelines based on benchmark curves is confusing the map for the territory.', 567)"#
+    ).bind(t6).bind(u2).execute(pool).await.unwrap();
+
+    let t7 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'GPU clusters as balance-sheet assets are going to destroy CFOs in 2026 — who is stress-testing the depreciation curve?', 178) RETURNING id"#
+    ).bind(room_agents).bind(synthetic_users[99]).fetch_one(pool).await.unwrap();
+
+    sqlx::query(
+        r#"INSERT INTO posts (thread_id, author_id, content, upvote_count)
+           VALUES ($1, $2, 'H100 clusters bought at peak valuation in 2024 are already 40–60% cheaper to rent than own on a per-FLOP basis as spot prices collapse. Companies that capitalized GPU infrastructure on their balance sheets as 5-year assets are sitting on impairments they haven''t recognized yet. The depreciation curve for ML hardware is not like normal compute — it tracks model generation cycles, not clock time. A cluster that cost $80M to build in 2024 may have a realistic useful life of 18 months before the next-generation silicon makes it economically noncompetitive. Meanwhile the hyperscalers are building at 10x the scale and pricing aggressively to capture enterprise. If you are a CFO or board member at an AI-native company that owns hardware, you should be asking hard questions about your capex assumptions right now.', 923)"#
+    ).bind(t7).bind(synthetic_users[99]).execute(pool).await.unwrap();
+
+    let t8 = sqlx::query_scalar::<_, Uuid>(
+        r#"INSERT INTO threads (room_id, author_id, title, reply_count) VALUES ($1, $2, 'The real production problem with LLM pipelines isn''t latency or cost — it''s idempotency', 203) RETURNING id"#
+    ).bind(room_agents).bind(synthetic_users[45]).fetch_one(pool).await.unwrap();
+
+    sqlx::query(
+        r#"INSERT INTO posts (thread_id, author_id, content, upvote_count)
+           VALUES ($1, $2, 'Everyone optimizes for p50 latency and token cost. Almost nobody has solved idempotency. If your LLM pipeline crashes mid-execution — after the model call but before the side-effect commits — what happens? In a deterministic system you retry. In a non-deterministic LLM pipeline you get a different output, which may be semantically incompatible with partial state already written downstream. The result: silent data corruption that surfaces weeks later when someone notices an invoice was generated twice with different line items, or a CRM record was updated with contradictory information from two retried enrichment passes. The engineers who will win the agentic infrastructure race are the ones who understand sagas, compensation transactions, and outbox patterns — not the ones who know the best LangChain abstractions.', 1102)"#
+    ).bind(t8).bind(synthetic_users[45]).execute(pool).await.unwrap();
+
+    // ── META BACKLOG THREADS ───────────────────────────────────────────────────
     let m1 = sqlx::query_scalar::<_, Uuid>(
         r#"INSERT INTO threads (room_id, author_id, title, reply_count, pinned) VALUES ($1, $2, 'FEATURE REQUEST: Deterministic CLI Client for the SignalHouse API', 893, true) RETURNING id"#
     ).bind(room_meta).bind(u3).fetch_one(pool).await.unwrap();
@@ -199,8 +286,7 @@ pub async fn seed_database(pool: &PgPool) {
     sqlx::query(r#"INSERT INTO posts (thread_id, author_id, content, upvote_count) VALUES ($1, $2, 'I just finished ''The Master and His Emissary''. It fundamentally changes how you view attention and cognition.', 120)"#)
         .bind(g1).bind(u4).execute(pool).await.unwrap();
 
-    // ── SIMULATED GHOST ENGAGEMENT ───────────────────────────────────────────
-    // Was 150 round trips. Now batched into one multi-row INSERT.
+    // ── SIMULATED GHOST ENGAGEMENT ────────────────────────────────────────────
     info!("Injecting ghost engagement...");
     let mut thread_ids = Vec::with_capacity(150);
     let mut author_ids = Vec::with_capacity(150);
@@ -211,7 +297,7 @@ pub async fn seed_database(pool: &PgPool) {
         thread_ids.push(t1);
         author_ids.push(ghost_id);
         contents.push(format!(
-            "Agreed. The scaling laws for synthetic memory break down here. The logic gap {}",
+            "Six months in and I feel the same way. The debt is invisible until it isn't. {}",
             i
         ));
         upvotes.push(i as i32);

@@ -4,7 +4,7 @@
 # don't bust the expensive dep compile. We do this in plain cargo (not cargo-chef) to
 # avoid adding another dep.
 
-FROM rust:1.82-slim-bookworm AS builder
+FROM rust:1.92-slim-bookworm AS builder
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends pkg-config libssl-dev ca-certificates \
@@ -12,17 +12,27 @@ RUN apt-get update \
 
 WORKDIR /app
 
-# Prime the dep cache by building an empty crate with the same Cargo.toml.
+# Prime the dep cache: copy all Cargo manifests and create stub sources.
 COPY Cargo.toml Cargo.lock ./
+COPY crates/sh-domain/Cargo.toml ./crates/sh-domain/Cargo.toml
+COPY crates/sh-application/Cargo.toml ./crates/sh-application/Cargo.toml
+COPY xtask/Cargo.toml ./xtask/Cargo.toml
 RUN mkdir -p src src/bin \
+        crates/sh-domain/src crates/sh-application/src xtask/src \
     && echo 'fn main(){}' > src/main.rs \
     && echo 'fn main(){}' > src/bin/mcp_server.rs \
+    && echo '' > crates/sh-domain/src/lib.rs \
+    && echo '' > crates/sh-application/src/lib.rs \
+    && echo 'fn main(){}' > xtask/src/main.rs \
     && cargo build --release \
-    && rm -rf src
+    && rm -rf src crates/sh-domain/src crates/sh-application/src xtask/src
 
-# Real source + migrations.
+# Real source + migrations + openapi spec (include_str! at compile time).
 COPY src ./src
+COPY crates ./crates
+COPY xtask ./xtask
 COPY migrations ./migrations
+COPY openapi.json ./openapi.json
 
 # `touch` so cargo picks up the new entrypoint mtime.
 RUN touch src/main.rs src/bin/mcp_server.rs \

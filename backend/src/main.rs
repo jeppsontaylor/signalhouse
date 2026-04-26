@@ -219,6 +219,7 @@ async fn main() {
         );
     }
 
+    seed::bootstrap_admin(&pool).await;
     seed::seed_database(&pool).await;
     cleanup::spawn(pool.clone());
 

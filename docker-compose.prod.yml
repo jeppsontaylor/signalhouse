@@ -37,6 +37,7 @@ services:
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-signalhouse}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-signalhouse}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be 32+ chars}
+      PASSWORD_PEPPER: ${PASSWORD_PEPPER:?PASSWORD_PEPPER must be set}
       COOKIE_SECURE: "1"
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:?FRONTEND_ORIGIN must be set (e.g. https://signalhouse.example.com)}
       RUN_MIGRATIONS: "1"
@@ -45,6 +46,8 @@ services:
       LOG_FORMAT: json
       RUST_LOG: info
       TRUST_FORWARDED_FOR: "1"
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     expose:
       - "3001"
     healthcheck:
@@ -63,11 +66,9 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
-    ports:
-      # Expose only to the TLS terminator in front. If you don't have one, bind to
-      # 443 via a reverse proxy (Caddy/Traefik/nginx-with-certbot), NOT directly.
-      - "8080:8080"
-    networks: [signalhouse]
+    networks:
+      - signalhouse
+      - nht_net
 
 volumes:
   pgdata:
@@ -75,3 +76,5 @@ volumes:
 networks:
   signalhouse:
     driver: bridge
+  nht_net:
+    external: true

@@ -5,6 +5,15 @@ import { useEffect, useState, lazy, Suspense } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, connectEvents } from '../api/client';
 
+const SPONSORS = [
+  { name: 'Andreessen Horowitz', tagline: 'Where the next wave is built.', tier: 'platinum', url: 'https://a16z.com', initials: 'a16z' },
+  { name: 'Sequoia Capital', tagline: 'Helping the daring build legendary companies.', tier: 'platinum', url: 'https://sequoiacap.com', initials: 'SEQ' },
+  { name: 'Modal', tagline: 'Serverless GPUs in seconds.', tier: 'gold', url: 'https://modal.com', initials: 'MO' },
+  { name: 'Fly.io', tagline: 'Run apps close to users, globally.', tier: 'gold', url: 'https://fly.io', initials: 'FLY' },
+  { name: 'Neon', tagline: 'Serverless Postgres. Branch your data.', tier: 'silver', url: 'https://neon.tech', initials: 'NEO' },
+  { name: 'Cursor', tagline: 'The AI-first code editor.', tier: 'silver', url: 'https://cursor.sh', initials: 'CUR' },
+];
+
 // Lazy-loaded route components for code splitting
 const CommonsPage = lazy(() => import('./CommonsPage'));
 const RoomPage = lazy(() => import('./RoomPage'));
@@ -178,6 +187,23 @@ export default function AppShell() {
           </Suspense>
         </div>
       </main>
+
+      <aside className="sponsors-pane desktop-only">
+        <div className="sponsors-header">Community Partners</div>
+        {SPONSORS.map(s => (
+          <a key={s.name} href={s.url} target="_blank" rel="noopener noreferrer" className={`sponsor-card sponsor-tier-${s.tier}`}>
+            <div className="sponsor-initials">{s.initials}</div>
+            <div className="sponsor-info">
+              <div className="sponsor-name">{s.name}</div>
+              <div className="sponsor-tagline">{s.tagline}</div>
+            </div>
+          </a>
+        ))}
+        <div className="sponsor-cta">
+          <a href="mailto:partners@signalhouse.io">Become a partner →</a>
+        </div>
+      </aside>
+
       <FeedbackWidget />
       <CommandPalette />
     </div>

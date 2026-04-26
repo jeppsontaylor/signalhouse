@@ -2,9 +2,9 @@ services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: signalhouse
-      POSTGRES_PASSWORD: signalhouse
-      POSTGRES_DB: signalhouse
+      POSTGRES_USER: ${POSTGRES_USER:-signalhouse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-signalhouse}
+      POSTGRES_DB: ${POSTGRES_DB:-signalhouse}
     ports:
       - "5432:5432"
     volumes:

@@ -1,0 +1,80 @@
+# Build frontend
+FROM node:22-alpine AS builder-frontend
+WORKDIR /app
+ARG VITE_API_URL=/api
+ENV VITE_API_URL=$VITE_API_URL
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
+
+# Build backend
+FROM rust:1.92-slim AS builder-backend
+WORKDIR /app
+# Install pkg-config and libssl-dev which might be needed for rust build
+RUN apt-get update && apt-get install -y pkg-config libssl-dev && rm -rf /var/lib/apt/lists/*
+COPY backend/ ./
+RUN cargo build --release
+
+# Final runtime
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y nginx ca-certificates curl && rm -rf /var/lib/apt/lists/*
+
+# Copy frontend
+RUN rm -rf /usr/share/nginx/html/*
+COPY --from=builder-frontend /app/dist /usr/share/nginx/html
+
+# Copy backend
+COPY --from=builder-backend /app/target/release/signalhouse-backend /usr/local/bin/
+COPY backend/migrations /migrations
+
+# Setup nginx
+RUN echo 'server { \
+    listen 3000; \
+    server_name _; \
+    root /usr/share/nginx/html; \
+    index index.html; \
+    location /assets/ { \
+        expires 1y; \
+        add_header Cache-Control "public, immutable"; \
+        try_files $uri =404; \
+    } \
+    location /api/ { \
+        proxy_pass http://127.0.0.1:3001/api/; \
+        proxy_set_header Host $host; \
+        proxy_set_header X-Real-IP $remote_addr; \
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; \
+        proxy_set_header X-Forwarded-Proto $scheme; \
+    } \
+    location /metrics { \
+        proxy_pass http://127.0.0.1:3001/metrics; \
+    } \
+    location / { \
+        try_files $uri /index.html; \
+        add_header Cache-Control "no-cache"; \
+    } \
+}' > /etc/nginx/sites-available/default
+
+RUN echo '#!/bin/bash\n\
+set -e\n\
+# Run backend on port 3001 in background\n\
+export PORT=3001\n\
+/usr/local/bin/signalhouse-backend &\n\
+BACKEND_PID=$!\n\
+# Wait for backend to be ready\n\
+until curl -fsS http://127.0.0.1:3001/api/health > /dev/null 2>&1; do\n\
+  sleep 1\n\
+done\n\
+# Run nginx in foreground\n\
+nginx -g "daemon off;"' > /start.sh
+
+RUN chmod +x /start.sh
+
+# The wrapper exposes 3000 for Caddy to route
+EXPOSE 3000
+
+# Healthcheck for the wrapper checks nginx on 3000 (which will proxies to backend)
+HEALTHCHECK --interval=10s --timeout=3s --retries=5 \
+    CMD curl -fsS http://127.0.0.1:3000/api/health || exit 1
+
+CMD ["/start.sh"]

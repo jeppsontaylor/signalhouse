@@ -3,35 +3,39 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
 import { useAuth } from '../context/auth';
 
-/** Same floor as the backend `meets_password_policy`. Keep in sync. */
 const MIN_PASSWORD_LEN = 8;
 const MAX_PASSWORD_LEN = 128;
-
-/** Usernames match the server-side validator: ASCII alnum + `_ - .` only. */
 const USERNAME_REGEX = /^[A-Za-z0-9_.-]{3,40}$/;
+
+const COMMUNITY_STATS = [
+  { value: '160+', label: 'Members' },
+  { value: '20+', label: 'Active threads' },
+  { value: 'NDA', label: 'Protected' },
+];
+
+const QUOTES = [
+  { text: 'The conversations here are three months ahead of what ends up on Twitter.', author: 'CTO, Series B AI startup' },
+  { text: 'Finally — a room where the real questions get asked.', author: 'ML Research Lead, Big Tech' },
+  { text: 'I changed my mind about three things I was certain of within my first week.', author: 'Founder, AI infrastructure' },
+];
 
 export default function SignupPage() {
   const { code } = useParams();
   const navigate = useNavigate();
   const { refreshUser } = useAuth();
-  const [inviteValid, setInviteValid] = useState<boolean | null>(null);
   const [inviteCode, setInviteCode] = useState(code || '');
-  const [form, setForm] = useState({
-    username: '',
-    password: '',
-    password_confirm: '',
-    full_name: '',
-    display_name: '',
-    linkedin_url: '',
-    title: '',
-    company: '',
-    city: '',
-    bio: '',
-  });
-  const [error, setError] = useState('');
+  const [inviteValid, setInviteValid] = useState<boolean | null>(null);
   const [step, setStep] = useState<'validate' | 'profile'>('validate');
   const [displayNameTouched, setDisplayNameTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [quoteIdx] = useState(() => Math.floor(Math.random() * QUOTES.length));
+
+  const [form, setForm] = useState({
+    username: '', password: '', password_confirm: '',
+    full_name: '', display_name: '',
+    linkedin_url: '', title: '', company: '', city: '', bio: '',
+  });
 
   const validateCode = useCallback(async (c: string) => {
     try {
@@ -47,12 +51,8 @@ export default function SignupPage() {
   useEffect(() => {
     if (!code) return;
     let cancelled = false;
-    queueMicrotask(() => {
-      if (!cancelled) void validateCode(code);
-    });
-    return () => {
-      cancelled = true;
-    };
+    queueMicrotask(() => { if (!cancelled) void validateCode(code); });
+    return () => { cancelled = true; };
   }, [code, validateCode]);
 
   const handleFullNameChange = (val: string) => {
@@ -64,30 +64,22 @@ export default function SignupPage() {
   };
 
   const validateForm = (): string | null => {
-    if (!USERNAME_REGEX.test(form.username)) {
-      return 'Username must be 3-40 characters, letters / digits / _ . - only.';
-    }
-    if (form.password.length < MIN_PASSWORD_LEN) {
+    if (!USERNAME_REGEX.test(form.username))
+      return 'Username: 3–40 characters, letters / digits / _ . - only.';
+    if (form.password.length < MIN_PASSWORD_LEN)
       return `Password must be at least ${MIN_PASSWORD_LEN} characters.`;
-    }
-    if (form.password.length > MAX_PASSWORD_LEN) {
+    if (form.password.length > MAX_PASSWORD_LEN)
       return `Password must be at most ${MAX_PASSWORD_LEN} characters.`;
-    }
-    if (form.password !== form.password_confirm) {
+    if (form.password !== form.password_confirm)
       return 'Passwords do not match.';
-    }
-    if (!form.full_name.trim()) {
+    if (!form.full_name.trim())
       return 'Full name is required.';
-    }
     return null;
   };
 
   const handleSubmit = async () => {
     const formError = validateForm();
-    if (formError) {
-      setError(formError);
-      return;
-    }
+    if (formError) { setError(formError); return; }
     setSubmitting(true);
     setError('');
     try {
@@ -108,8 +100,8 @@ export default function SignupPage() {
     } catch (e: unknown) {
       if (e instanceof ApiError) {
         if (e.status === 409) setError('That username is already taken.');
-        else if (e.status === 400) setError('One of the fields is invalid. Please check and try again.');
-        else if (e.status === 429) setError('Too many signup attempts from this network. Try again shortly.');
+        else if (e.status === 400) setError('A field is invalid. Check and try again.');
+        else if (e.status === 429) setError('Too many attempts. Try again shortly.');
         else setError('Signup failed. Please try again.');
       } else {
         setError('Signup failed. Please try again.');
@@ -119,62 +111,76 @@ export default function SignupPage() {
     }
   };
 
-  const optionalTag = <span style={{ color: 'var(--text-muted)', fontWeight: 400, fontSize: 12, marginLeft: 4 }}>optional</span>;
+  const q = QUOTES[quoteIdx];
 
   return (
     <div className="auth-split">
-      <div className="auth-left landing-bg">
-        <div className="auth-card glass fade-in">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 24 }}>
-            <span style={{ color: 'var(--accent)', fontSize: 18 }}>✦</span>
-            <span style={{ fontWeight: 600 }}>Signal House</span>
+
+      {/* ── Left: scrollable form ── */}
+      <div className="auth-left">
+        <div className="signup-form-wrap">
+
+          <div className="signup-brand">
+            <span className="signup-logo">✦</span>
+            <span>Signal House</span>
           </div>
 
           {step === 'validate' && (
-            <>
-              <h2>Enter Your Invite Code</h2>
-              <p>Signal House is invite-only. Paste the code you received from a member.</p>
+            <div className="fade-in">
+              <div className="signup-step-badge">Step 1 of 2</div>
+              <h2 className="signup-heading">Your invite code</h2>
+              <p className="signup-subheading">
+                Signal House is invite-only. Paste the code a member sent you.
+              </p>
               <div className="form-group">
                 <input
-                  placeholder="e.g., testcode1"
+                  className="signup-code-input"
+                  placeholder="e.g., apvSZLLrgTIAdNY4KT2Dn3MA"
                   value={inviteCode}
                   onChange={e => setInviteCode(e.target.value)}
+                  onKeyDown={e => e.key === 'Enter' && validateCode(inviteCode)}
+                  autoFocus
                 />
               </div>
               {inviteValid === false && (
-                <p style={{ color: 'var(--red)', fontSize: 13, marginBottom: 12 }}>
-                  Invalid or expired invite code.
-                </p>
+                <p className="signup-error">Invalid or expired invite code.</p>
               )}
-              <button className="btn btn-primary" style={{ width: '100%' }}
-                onClick={() => validateCode(inviteCode)}>
-                Validate Invite
+              <button
+                className="btn btn-primary"
+                style={{ width: '100%', marginTop: 8 }}
+                onClick={() => validateCode(inviteCode)}
+              >
+                Validate &amp; Continue →
               </button>
-            </>
+            </div>
           )}
 
           {step === 'profile' && (
-            <>
-              <h2>Join Signal House</h2>
-              <p>Pick a username and password. You&apos;ll use these to sign in.</p>
+            <div className="fade-in">
+              <div className="signup-step-badge">Step 2 of 2</div>
+              <h2 className="signup-heading">Create your account</h2>
+              <p className="signup-subheading">
+                How you'll sign in and how the community sees you.
+              </p>
+
+              <div className="signup-section-label">Credentials</div>
 
               <div className="form-group">
-                <label>Username <span style={{ color: 'var(--red)' }}>*</span></label>
+                <label>Username <span className="req">*</span></label>
                 <input
-                  placeholder="jane_doe"
+                  placeholder="e.g. jane_doe"
                   value={form.username}
                   onChange={e => setForm({ ...form, username: e.target.value })}
                   autoComplete="username"
                   maxLength={40}
+                  autoFocus
                 />
-                <span style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>
-                  Letters, digits, and <code>_ . -</code>. 3-40 characters. Case-insensitive.
-                </span>
+                <span className="field-hint">3–40 chars · letters, digits, <code>_ . -</code></span>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div className="signup-row">
                 <div className="form-group">
-                  <label>Password <span style={{ color: 'var(--red)' }}>*</span></label>
+                  <label>Password <span className="req">*</span></label>
                   <input
                     type="password"
                     placeholder="at least 8 characters"
@@ -185,10 +191,10 @@ export default function SignupPage() {
                   />
                 </div>
                 <div className="form-group">
-                  <label>Confirm <span style={{ color: 'var(--red)' }}>*</span></label>
+                  <label>Confirm <span className="req">*</span></label>
                   <input
                     type="password"
-                    placeholder="type it again"
+                    placeholder="repeat password"
                     value={form.password_confirm}
                     onChange={e => setForm({ ...form, password_confirm: e.target.value })}
                     autoComplete="new-password"
@@ -197,64 +203,137 @@ export default function SignupPage() {
                 </div>
               </div>
 
+              <div className="signup-section-label" style={{ marginTop: 28 }}>Identity</div>
+
               <div className="form-group">
-                <label>Full Name <span style={{ color: 'var(--red)' }}>*</span></label>
-                <input placeholder="Your legal name" value={form.full_name}
-                  onChange={e => handleFullNameChange(e.target.value)} />
+                <label>Full Name <span className="req">*</span></label>
+                <input
+                  placeholder="Your real name"
+                  value={form.full_name}
+                  onChange={e => handleFullNameChange(e.target.value)}
+                />
               </div>
-              <div className="form-group">
-                <label>Display Name {optionalTag}</label>
-                <input placeholder={form.full_name || "Auto-filled from your name"} value={form.display_name}
-                  onChange={e => { setDisplayNameTouched(true); setForm({ ...form, display_name: e.target.value }); }} />
-                <span style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>
-                  How you&apos;ll appear in the House. Defaults to your full name.
-                </span>
-              </div>
-              <div className="form-group">
-                <label>LinkedIn URL {optionalTag}</label>
-                <input placeholder="https://linkedin.com/in/yourprofile" value={form.linkedin_url}
-                  onChange={e => setForm({ ...form, linkedin_url: e.target.value })} />
-                <span style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>
-                  Decorative — we don&apos;t verify ownership.
-                </span>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+
+              <div className="signup-row">
                 <div className="form-group">
-                  <label>Title {optionalTag}</label>
-                  <input placeholder="CTO, ML Engineer..." value={form.title}
+                  <label>Display Name <span className="opt">optional</span></label>
+                  <input
+                    placeholder={form.full_name || 'Auto-filled'}
+                    value={form.display_name}
+                    onChange={e => {
+                      setDisplayNameTouched(true);
+                      setForm({ ...form, display_name: e.target.value });
+                    }}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>LinkedIn <span className="opt">optional</span></label>
+                  <input
+                    placeholder="linkedin.com/in/you"
+                    value={form.linkedin_url}
+                    onChange={e => setForm({ ...form, linkedin_url: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div className="signup-section-label" style={{ marginTop: 28 }}>
+                Professional{' '}
+                <span className="opt" style={{ textTransform: 'none', letterSpacing: 0, fontSize: 11 }}>
+                  — all optional
+                </span>
+              </div>
+
+              <div className="signup-row">
+                <div className="form-group">
+                  <label>Title</label>
+                  <input placeholder="CTO, ML Engineer…" value={form.title}
                     onChange={e => setForm({ ...form, title: e.target.value })} />
                 </div>
                 <div className="form-group">
-                  <label>Company {optionalTag}</label>
+                  <label>Company</label>
                   <input placeholder="Where you work" value={form.company}
                     onChange={e => setForm({ ...form, company: e.target.value })} />
                 </div>
               </div>
+
               <div className="form-group">
-                <label>City {optionalTag}</label>
+                <label>City</label>
                 <input placeholder="Where you're based" value={form.city}
                   onChange={e => setForm({ ...form, city: e.target.value })} />
               </div>
+
               <div className="form-group">
-                <label>Bio {optionalTag}</label>
-                <textarea placeholder="What do you know unusually well? What will you contribute?"
-                  value={form.bio} onChange={e => setForm({ ...form, bio: e.target.value })} />
+                <label>Bio</label>
+                <textarea
+                  placeholder="What do you know unusually well? What will you contribute?"
+                  value={form.bio}
+                  onChange={e => setForm({ ...form, bio: e.target.value })}
+                  rows={3}
+                />
               </div>
-              {error && <p style={{ color: 'var(--red)', fontSize: 13, marginBottom: 12 }}>{error}</p>}
-              <button className="btn btn-primary" style={{ width: '100%' }} onClick={handleSubmit} disabled={submitting}>
-                {submitting ? 'Creating account…' : 'Continue to NDA →'}
+
+              {error && <p className="signup-error" style={{ marginBottom: 16 }}>{error}</p>}
+
+              <button
+                className="btn btn-primary"
+                style={{ width: '100%', marginTop: 8 }}
+                onClick={handleSubmit}
+                disabled={submitting}
+              >
+                {submitting ? 'Creating account…' : 'Create Account →'}
               </button>
-            </>
+
+              <p className="signup-legal">
+                By joining you agree to the{' '}
+                <a href="/terms" target="_blank" rel="noopener noreferrer">Terms</a>{' '}
+                and{' '}
+                <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
+                An NDA signature is required after account creation.
+              </p>
+            </div>
           )}
+
         </div>
       </div>
+
+      {/* ── Right: visual panel ── */}
       <div className="auth-right">
-        <img src="/hero_abstract.png" alt="Signal House Concept" className="hero-img" />
-        <div className="hero-overlay">
-          <h2>Where Signal Meets Execution</h2>
-          <p>Join the quiet quorum of operators building the frontier.</p>
+        <div className="signup-panel-inner">
+
+          <div className="signup-panel-top">
+            <div className="signup-panel-logo">✦</div>
+            <h2 className="signup-panel-heading">
+              Where signal<br />meets execution.
+            </h2>
+            <p className="signup-panel-sub">
+              The quiet quorum of operators building, funding, and researching the AI frontier.
+              No noise. No audience farming. Just the work.
+            </p>
+          </div>
+
+          <div className="signup-stats">
+            {COMMUNITY_STATS.map(s => (
+              <div key={s.label} className="signup-stat">
+                <div className="signup-stat-value">{s.value}</div>
+                <div className="signup-stat-label">{s.label}</div>
+              </div>
+            ))}
+          </div>
+
+          <blockquote className="signup-quote">
+            <div className="signup-quote-mark">"</div>
+            <p className="signup-quote-text">{q.text}</p>
+            <p className="signup-quote-author">— {q.author}</p>
+          </blockquote>
+
+          <div className="signup-panel-bottom">
+            <span>🛡</span>
+            <span>Invite-only · NDA-protected · No ads ever</span>
+          </div>
+
         </div>
       </div>
+
     </div>
   );
 }

@@ -1,0 +1,142 @@
+[
+  {
+    "key": "t_vibe_debt",
+    "room_slug": "agents-systems",
+    "author_key": "jake_morrison",
+    "title": "We are vibe-coding ourselves into an unmaintainable singularity — and I can't stop shipping",
+    "reply_count": 247
+  },
+  {
+    "key": "t_bitter_lesson",
+    "room_slug": "frontier-models",
+    "author_key": "aria_patel",
+    "title": "The bitter lesson applies to alignment too — and nobody wants to hear it",
+    "reply_count": 189
+  },
+  {
+    "key": "t_moat_halflife",
+    "room_slug": "agents-systems",
+    "author_key": "felix_weiss",
+    "title": "Your AI moat has a 9-month half-life. What are you actually building?",
+    "reply_count": 312
+  },
+  {
+    "key": "t_state_machines",
+    "room_slug": "agents-systems",
+    "author_key": "zara_khan",
+    "title": "True agentic autonomy requires deterministic state machines underneath non-deterministic models",
+    "reply_count": 156
+  },
+  {
+    "key": "t_org_restructure",
+    "room_slug": "general",
+    "author_key": "priya_sharma",
+    "title": "Reduced my eng team from 14 to 4 over 6 months. Output went up. How do CTOs structure orgs now?",
+    "reply_count": 408
+  },
+  {
+    "key": "t_arc_agi",
+    "room_slug": "frontier-models",
+    "author_key": "ryuji_naka",
+    "title": "o3's ARC-AGI score doesn't prove reasoning — it proves compute-scaling finds lookup-table interpolations for reasoning proxies",
+    "reply_count": 94
+  },
+  {
+    "key": "t_gpu_cfos",
+    "room_slug": "agents-systems",
+    "author_key": "layla_hassan",
+    "title": "GPU clusters as balance-sheet assets are going to destroy CFOs in 2026 — who is stress-testing the depreciation curve?",
+    "reply_count": 178
+  },
+  {
+    "key": "t_idempotency",
+    "room_slug": "agents-systems",
+    "author_key": "hassan_ali",
+    "title": "The real production problem with LLM pipelines isn't latency or cost — it's idempotency",
+    "reply_count": 203
+  },
+  {
+    "key": "t_rlhf_ceiling",
+    "room_slug": "frontier-models",
+    "author_key": "ananya_iyer",
+    "title": "RLHF is systematically lobotomizing our best models and we've built entire evaluation suites that can't detect it",
+    "reply_count": 341
+  },
+  {
+    "key": "t_inference_cost",
+    "room_slug": "frontier-models",
+    "author_key": "dmitri_voronov",
+    "title": "The inference cost curve is collapsing faster than anyone's roadmap predicted — what does $0.001/1M tokens mean for every business model in this space?",
+    "reply_count": 267
+  },
+  {
+    "key": "t_prompt_injection",
+    "room_slug": "agents-systems",
+    "author_key": "philippe_moreau",
+    "title": "Prompt injection is not a prompt engineering problem. It's a systems architecture problem. And almost nobody is building the right defense.",
+    "reply_count": 144
+  },
+  {
+    "key": "t_synthetic_data",
+    "room_slug": "frontier-models",
+    "author_key": "kenji_ito",
+    "title": "We are entering a synthetic data singularity: models generating training data for better models. When does the quality floor collapse?",
+    "reply_count": 198
+  },
+  {
+    "key": "t_open_closed",
+    "room_slug": "frontier-models",
+    "author_key": "olga_ivanova",
+    "title": "The open vs. closed model debate is over. Open won. Now the question is: who controls the training data?",
+    "reply_count": 223
+  },
+  {
+    "key": "t_moe_inference",
+    "room_slug": "frontier-models",
+    "author_key": "wei_zhang",
+    "title": "Mixture-of-Experts at inference time: the engineering challenges nobody talks about in the papers",
+    "reply_count": 87
+  },
+  {
+    "key": "t_enterprise_trust",
+    "room_slug": "agents-systems",
+    "author_key": "diana_stone",
+    "title": "Every enterprise AI deployment I've audited fails the same way: trust without verification at the retrieval layer",
+    "reply_count": 167
+  },
+  {
+    "key": "t_books_reading",
+    "room_slug": "general",
+    "author_key": "nina_bergstrom",
+    "title": "What are you reading right now? (Not arXiv — actual books)",
+    "reply_count": 89
+  },
+  {
+    "key": "t_vibe_ownership",
+    "room_slug": "agents-systems",
+    "author_key": "lena_kim",
+    "title": "Vibe coding has broken code ownership. Nobody owns the codebase anymore — Claude does. What does code review even mean?",
+    "reply_count": 176
+  },
+  {
+    "key": "t_finml_latency",
+    "room_slug": "agents-systems",
+    "author_key": "ben_horowicz",
+    "title": "Financial ML latency requirements make most LLM tooling laughably unusable — here's what actually works",
+    "reply_count": 93
+  },
+  {
+    "key": "t_safety_scaling",
+    "room_slug": "frontier-models",
+    "author_key": "zoe_park",
+    "title": "Safety researchers and scaling researchers are working on the same problem from opposite ends. The middle is where civilization either survives or doesn't.",
+    "reply_count": 287
+  },
+  {
+    "key": "t_fsdp_lessons",
+    "room_slug": "agents-systems",
+    "author_key": "marco_torres",
+    "title": "Lessons from training at 100k GPU scale: what FSDP gets wrong, and what you have to build yourself",
+    "reply_count": 112
+  }
+]

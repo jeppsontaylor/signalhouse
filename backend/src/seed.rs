@@ -319,3 +319,242 @@ pub async fn seed_database(pool: &PgPool) {
 
     info!("Database beautifully seeded with 1050 ghost members and powerful content.");
 }
+
+// ── Community seed structs ────────────────────────────────────────────────────
+
+#[derive(serde::Deserialize)]
+struct SeedUser {
+    key: String,
+    linkedin_id: String,
+    linkedin_url: String,
+    full_name: String,
+    display_name: String,
+    title: String,
+    company: String,
+    city: String,
+    bio: String,
+    avatar_url: String,
+    role: String,
+    reputation_score: i32,
+    max_invites: i32,
+}
+
+#[derive(serde::Deserialize)]
+struct SeedThread {
+    key: String,
+    room_slug: String,
+    author_key: String,
+    title: String,
+    reply_count: i32,
+}
+
+#[derive(serde::Deserialize)]
+struct SeedPost {
+    thread_key: String,
+    author_key: String,
+    content: String,
+    image_url: Option<String>,
+    upvote_count: i32,
+}
+
+/// Load rich community content from seed_data/*.json.
+///
+/// Gated on `COMMUNITY_SEED=1`. Idempotent — skips if threads already exist.
+/// Safe for production: uses a fixed dev password, never overwrites live data.
+pub async fn seed_community(pool: &PgPool) {
+    let enabled = std::env::var("COMMUNITY_SEED").unwrap_or_default();
+    if enabled != "1" && !enabled.eq_ignore_ascii_case("true") {
+        return;
+    }
+
+    let thread_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM threads")
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0);
+
+    if thread_count > 0 {
+        info!("Community already seeded ({} threads present), skipping.", thread_count);
+        return;
+    }
+
+    info!("COMMUNITY_SEED=1 — loading community data from embedded JSON.");
+
+    let users: Vec<SeedUser> = serde_json::from_str(
+        include_str!("../../seed_data/users.json"),
+    )
+    .expect("seed_data/users.json parse failed");
+
+    let threads: Vec<SeedThread> = serde_json::from_str(
+        include_str!("../../seed_data/threads.json"),
+    )
+    .expect("seed_data/threads.json parse failed");
+
+    let posts: Vec<SeedPost> = serde_json::from_str(
+        include_str!("../../seed_data/posts.json"),
+    )
+    .expect("seed_data/posts.json parse failed");
+
+    let password_hash =
+        crate::password::hash_password(DEV_SEED_PASSWORD).expect("dev password hash failed");
+
+    // Look up the bootstrap admin as inviter (may be absent — that's fine).
+    let admin_id: Option<Uuid> = {
+        let username = std::env::var("ADMIN_USERNAME").unwrap_or_default();
+        if username.is_empty() {
+            None
+        } else {
+            sqlx::query_scalar("SELECT id FROM users WHERE linkedin_id = $1 LIMIT 1")
+                .bind(&username)
+                .fetch_optional(pool)
+                .await
+                .unwrap_or(None)
+        }
+    };
+
+    // Insert community users ────────────────────────────────────────────────────
+    let mut user_map: std::collections::HashMap<String, Uuid> =
+        std::collections::HashMap::with_capacity(users.len());
+
+    for user in &users {
+        let id: Uuid = sqlx::query_scalar(
+            r#"INSERT INTO users
+               (linkedin_id, linkedin_url, full_name, display_name, title, company, city,
+                bio, avatar_url, role, status, nda_signed_at, max_invites, reputation_score,
+                is_synthetic, invited_by, password_hash)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'active', NOW(),
+                       $11, $12, false, $13, $14)
+               ON CONFLICT (linkedin_id) DO UPDATE SET linkedin_id = EXCLUDED.linkedin_id
+               RETURNING id"#,
+        )
+        .bind(&user.linkedin_id)
+        .bind(&user.linkedin_url)
+        .bind(&user.full_name)
+        .bind(&user.display_name)
+        .bind(&user.title)
+        .bind(&user.company)
+        .bind(&user.city)
+        .bind(&user.bio)
+        .bind(&user.avatar_url)
+        .bind(&user.role)
+        .bind(user.max_invites)
+        .bind(user.reputation_score)
+        .bind(admin_id)
+        .bind(&password_hash)
+        .fetch_one(pool)
+        .await
+        .unwrap_or_else(|e| panic!("Failed to insert user '{}': {e}", user.key));
+
+        user_map.insert(user.key.clone(), id);
+    }
+
+    info!("Inserted {} community users.", users.len());
+
+    // Upsert rooms ──────────────────────────────────────────────────────────────
+    let room_defs: &[(&str, &str, &str, &str, i32)] = &[
+        ("frontier-models", "Frontier Models", "Capabilities, scaling laws, and post-training architectures.", "🧠", 1),
+        ("agents-systems", "Agents & Systems", "Multi-agent orchestration, production deployment, and autonomy.", "🤖", 2),
+        ("general", "General", "Off-topic, books, career, and everything else.", "🌍", 3),
+    ];
+
+    let mut room_map: std::collections::HashMap<String, Uuid> =
+        std::collections::HashMap::with_capacity(room_defs.len());
+
+    for (slug, name, desc, icon, order) in room_defs {
+        let id: Uuid = sqlx::query_scalar(
+            r#"INSERT INTO rooms (name, slug, description, icon, sort_order)
+               VALUES ($1, $2, $3, $4, $5)
+               ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name
+               RETURNING id"#,
+        )
+        .bind(name)
+        .bind(slug)
+        .bind(desc)
+        .bind(icon)
+        .bind(order)
+        .fetch_one(pool)
+        .await
+        .unwrap_or_else(|e| panic!("Failed to upsert room '{slug}': {e}"));
+
+        room_map.insert(slug.to_string(), id);
+    }
+
+    // Insert threads ────────────────────────────────────────────────────────────
+    let mut thread_map: std::collections::HashMap<String, Uuid> =
+        std::collections::HashMap::with_capacity(threads.len());
+
+    for thread in &threads {
+        let author_id = match user_map.get(&thread.author_key) {
+            Some(id) => *id,
+            None => {
+                warn!("Thread '{}' has unknown author_key '{}' — skipping.", thread.key, thread.author_key);
+                continue;
+            }
+        };
+        let room_id = match room_map.get(&thread.room_slug) {
+            Some(id) => *id,
+            None => {
+                warn!("Thread '{}' has unknown room_slug '{}' — skipping.", thread.key, thread.room_slug);
+                continue;
+            }
+        };
+
+        let id: Uuid = sqlx::query_scalar(
+            r#"INSERT INTO threads (room_id, author_id, title, reply_count)
+               VALUES ($1, $2, $3, $4)
+               RETURNING id"#,
+        )
+        .bind(room_id)
+        .bind(author_id)
+        .bind(&thread.title)
+        .bind(thread.reply_count)
+        .fetch_one(pool)
+        .await
+        .unwrap_or_else(|e| panic!("Failed to insert thread '{}': {e}", thread.key));
+
+        thread_map.insert(thread.key.clone(), id);
+    }
+
+    info!("Inserted {} threads.", thread_map.len());
+
+    // Insert posts ──────────────────────────────────────────────────────────────
+    let mut post_count: usize = 0;
+
+    for post in &posts {
+        let author_id = match user_map.get(&post.author_key) {
+            Some(id) => *id,
+            None => {
+                warn!("Post has unknown author_key '{}' — skipping.", post.author_key);
+                continue;
+            }
+        };
+        let thread_id = match thread_map.get(&post.thread_key) {
+            Some(id) => *id,
+            None => {
+                warn!("Post has unknown thread_key '{}' — skipping.", post.thread_key);
+                continue;
+            }
+        };
+
+        sqlx::query(
+            r#"INSERT INTO posts (thread_id, author_id, content, image_url, upvote_count)
+               VALUES ($1, $2, $3, $4, $5)"#,
+        )
+        .bind(thread_id)
+        .bind(author_id)
+        .bind(&post.content)
+        .bind(&post.image_url)
+        .bind(post.upvote_count)
+        .execute(pool)
+        .await
+        .unwrap_or_else(|e| panic!("Failed to insert post in thread '{}': {e}", post.thread_key));
+
+        post_count += 1;
+    }
+
+    info!(
+        "Community seed complete — {} users, {} threads, {} posts.",
+        users.len(),
+        thread_map.len(),
+        post_count
+    );
+}

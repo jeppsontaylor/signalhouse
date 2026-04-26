@@ -1,0 +1,50 @@
+[
+  {
+    "key": "a16z",
+    "name": "Andreessen Horowitz",
+    "tagline": "Where the next wave is built.",
+    "logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Andreessen_Horowitz_logo.svg/320px-Andreessen_Horowitz_logo.svg.png",
+    "url": "https://a16z.com",
+    "tier": "platinum"
+  },
+  {
+    "key": "sequoia",
+    "name": "Sequoia Capital",
+    "tagline": "Helping the daring build legendary companies.",
+    "logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Sequoia_Capital_logo.svg/320px-Sequoia_Capital_logo.svg.png",
+    "url": "https://sequoiacap.com",
+    "tier": "platinum"
+  },
+  {
+    "key": "modal",
+    "name": "Modal",
+    "tagline": "Cloud compute for AI teams. Serverless GPUs in seconds.",
+    "logo_url": "https://avatars.githubusercontent.com/u/110700440?s=200&v=4",
+    "url": "https://modal.com",
+    "tier": "gold"
+  },
+  {
+    "key": "fly_io",
+    "name": "Fly.io",
+    "tagline": "Run apps close to users, globally.",
+    "logo_url": "https://fly.io/static/images/brand/brandmark-light.svg",
+    "url": "https://fly.io",
+    "tier": "gold"
+  },
+  {
+    "key": "neon",
+    "name": "Neon",
+    "tagline": "Serverless Postgres. Scale to zero. Branch your data.",
+    "logo_url": "https://avatars.githubusercontent.com/u/77690634?s=200&v=4",
+    "url": "https://neon.tech",
+    "tier": "silver"
+  },
+  {
+    "key": "cursor",
+    "name": "Cursor",
+    "tagline": "The AI-first code editor.",
+    "logo_url": "https://avatars.githubusercontent.com/u/106333678?s=200&v=4",
+    "url": "https://cursor.sh",
+    "tier": "silver"
+  }
+]

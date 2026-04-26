@@ -195,7 +195,7 @@ export default function AppShell() {
           <NavLink to="/app/settings" className={({ isActive }) => `sidebar-item ${isActive ? 'active' : ''}`}>
             <span className="icon">⚙️</span> Settings
           </NavLink>
-          <div className="sidebar-item" onClick={async () => { await logout(); navigate('/'); }}>
+          <div className="sidebar-item" data-testid="sidebar-signout-btn" onClick={async () => { await logout(); navigate('/'); }}>
             <span className="icon">🚪</span> Sign Out
           </div>
           <div className="sidebar-item" onClick={toggleTheme} style={{ color: 'var(--text-muted)' }}>

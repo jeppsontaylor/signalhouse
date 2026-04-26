@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../api/client';
 import type { User } from '../types';
@@ -17,8 +17,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // We always run the bootstrap probe once on mount; until it resolves the route guard
   // shows a "Loading…" rather than redirecting to / on a transient cold load.
   const [loading, setLoading] = useState<boolean>(true);
-  const bootstrappedRef = useRef(false);
-
   const refreshUser = useCallback(async () => {
     try {
       const u = await api.me();
@@ -34,14 +32,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (bootstrappedRef.current) return;
-    bootstrappedRef.current = true;
+    // React 18 StrictMode fires effects twice in dev; the cancelled flag ensures
+    // only the last invocation resolves loading, preventing a permanently stuck state.
     let cancelled = false;
-    queueMicrotask(() => {
-      if (cancelled) return;
-      refreshUser().finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+    refreshUser().finally(() => {
+      if (!cancelled) setLoading(false);
     });
     return () => {
       cancelled = true;

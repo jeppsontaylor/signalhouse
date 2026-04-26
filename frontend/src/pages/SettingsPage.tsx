@@ -117,6 +117,21 @@ export default function SettingsPage() {
           {/* ── Change password ─────────────────────────────────────────────── */}
           <ChangePasswordPanel />
 
+          {/* ── Sign out ────────────────────────────────────────────────────── */}
+          <div className="glass" style={{ padding: 24, marginTop: 24 }}>
+            <h3 style={{ fontSize: 16, marginBottom: 6 }}>Session</h3>
+            <p style={{ color: 'var(--text-dim)', fontSize: 13, marginBottom: 16, lineHeight: 1.6 }}>
+              Signed in as <strong>{user?.display_name}</strong> ({user?.linkedin_id}).
+            </p>
+            <button
+              className="btn btn-ghost btn-sm"
+              data-testid="settings-signout-btn"
+              onClick={async () => { await logout(); navigate('/'); }}
+            >
+              🚪 Sign out
+            </button>
+          </div>
+
           {/* ── Privacy / GDPR ──────────────────────────────────────────────── */}
           <div className="glass" style={{ padding: 24, marginTop: 24 }}>
             <h3 style={{ fontSize: 16, marginBottom: 6 }}>Your data</h3>

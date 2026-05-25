@@ -69,7 +69,7 @@ dotenvy = "0.15"
 rand = "0.8"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["json", "env-filter"] }
-http = "1.4.0"
+http = "1.4.1"
 sha2 = "0.10"
 hmac = "0.12"
 hex = "0.4"

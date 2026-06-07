@@ -66,7 +66,7 @@ jsonwebtoken = "9"
 chrono = { version = "0.4", features = ["serde"] }
 tower-http = { version = "0.6", features = ["cors", "set-header", "compression-gzip", "timeout"] }
 dotenvy = "0.15"
-rand = "0.8"
+rand = "0.9"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["json", "env-filter"] }
 http = "1.4.0"

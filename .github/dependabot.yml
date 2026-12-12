@@ -1,3 +1,5 @@
+# Version updates paused: public Dependabot cannot use self-hosted runners.
+# Resume only after dependency updates use the owned xbabe0-xbabe4 fleet.
 # Dependabot — automated dependency updates.
 # Docs: https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 #
@@ -18,7 +20,7 @@ updates:
       day: monday
       time: "09:00"
       timezone: America/Denver
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     reviewers:
       - bentaylor
     commit-message:
@@ -45,7 +47,7 @@ updates:
       day: monday
       time: "09:00"
       timezone: America/Denver
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     reviewers:
       - bentaylor
     commit-message:
@@ -75,7 +77,7 @@ updates:
       day: monday
       time: "09:00"
       timezone: America/Denver
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 0
     reviewers:
       - bentaylor
     commit-message:
